@@ -257,6 +257,32 @@
             }
         }
 
+        // Ambil seluruh jawaban siswa tanpa terpotong limit 1000 baris Supabase
+        async function ambilSemuaJawabanBySoal(arrayIdSoal) {
+            let hasilSemua = [];
+            if (!arrayIdSoal || arrayIdSoal.length === 0) return hasilSemua;
+
+            const batchSize = 1000;
+            let from = 0;
+            while (true) {
+                const { data, error } = await db.from('jawaban_siswa')
+                    .select('*')
+                    .in('id_soal', arrayIdSoal)
+                    .order('updated_at', { ascending: true })
+                    .range(from, from + batchSize - 1);
+
+                if (error) {
+                    console.error("Gagal memuat batch jawaban:", error);
+                    break;
+                }
+                if (!data || data.length === 0) break;
+                hasilSemua = hasilSemua.concat(data);
+                if (data.length < batchSize) break;
+                from += batchSize;
+            }
+            return hasilSemua;
+        }
+
         async function kalkulasiNilaiSesi() {
             const selectSesi = document.getElementById('pilih-sesi-nilai');
             const idSesi = selectSesi.value;
@@ -303,7 +329,6 @@
                 });
                 document.getElementById('print-kelas-sesi').innerText = "Semua Kelas";
 
-                // Saring peserta yang sudah selesai ATAU diblokir karena pelanggaran maksimal
                 const statusValidNilai = ['selesai', 'diblokir', 'terkunci', 'terkirim', 'waktu_habis', 'dipaksa_selesai'];
                 const siswaMasukNilai = logData.filter(s => {
                     const stLog = String(s.status || '').toLowerCase();
@@ -321,16 +346,9 @@
                     return;
                 }
 
-                let listJawaban = [];
-                if (arrayIdSoal.length > 0) {
-                    const { data: semuaJawaban } = await db.from('jawaban_siswa')
-                        .select('*')
-                        .in('id_soal', arrayIdSoal);
-                    listJawaban = semuaJawaban || [];
-                }
+                const listJawaban = await ambilSemuaJawabanBySoal(arrayIdSoal);
                 dataRekapGlobal = [];
 
-                // Kalkulasi Per Siswa (Iterasi per Soal unik agar anti-dobel)
                 siswaMasukNilai.forEach(siswa => {
                     let skorPG = 0;
                     let skorEsai = 0;
@@ -340,15 +358,18 @@
                         String(p.id_siswa) === String(siswa.id_siswa)
                     );
                     const idPesertaValid = siswa.id_peserta || (pesertaMatch ? pesertaMatch.id : siswa.id_siswa);
+                    const kandidatIds = [
+                        siswa.id_peserta,
+                        pesertaMatch ? pesertaMatch.id : null,
+                        siswa.id_siswa
+                    ].filter(Boolean).map(String);
+
                     const stLog = String(siswa.status || '').toLowerCase();
                     const stPeserta = String(pesertaMatch?.status_pengerjaan || '').toLowerCase();
                     const isDiblokir = ['diblokir', 'terkunci'].includes(stLog) || ['diblokir', 'terkunci'].includes(stPeserta);
 
                     const jwbSiswaIni = listJawaban.filter(j => 
-                        String(j.id_peserta) === String(idPesertaValid) ||
-                        String(j.id_peserta) === String(siswa.id_peserta) ||
-                        String(j.id_peserta) === String(siswa.id_siswa) || 
-                        String(j.id_siswa) === String(siswa.id_siswa)
+                        kandidatIds.includes(String(j.id_peserta))
                     );
 
                     listSoal.forEach(soalTerkait => {
@@ -377,6 +398,7 @@
                     dataRekapGlobal.push({
                         id_siswa: siswa.id_siswa,
                         id_peserta: idPesertaValid,
+                        kandidat_ids: [...new Set(kandidatIds)],
                         nama_siswa: siswa.nama_siswa,
                         kelas: siswa.kelas || "-",
                         status_ujian: isDiblokir ? 'Diblokir (Pelanggaran)' : 'Selesai',
@@ -437,13 +459,16 @@
             });
         }
 
-        async function bukaModalKoreksiEsai(idSiswa, nama, kelas) {
-            idSiswaAktif = idSiswa;
+        async function bukaModalKoreksiEsai(idPeserta, nama, kelas) {
+            idSiswaAktif = idPeserta;
             document.getElementById('modal-nama-siswa').innerText = nama;
             document.getElementById('modal-kelas-siswa').innerText = kelas;
             const container = document.getElementById('konten-list-esai');
             container.innerHTML = `<p class="text-center text-gray-500 py-10"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat soal dan jawaban...</p>`;
             document.getElementById('modal-esai').classList.remove('hidden');
+
+            const rekapSiswa = dataRekapGlobal.find(r => String(r.id_peserta) === String(idPeserta));
+            const kandidatIds = rekapSiswa && rekapSiswa.kandidat_ids ? rekapSiswa.kandidat_ids : [String(idPeserta)];
 
             const { data: soalData } = await db.from('bank_soal')
                 .select('*')
@@ -461,9 +486,10 @@
             let jawabanData = [];
             if (arrayIdSoalEsai.length > 0) {
                 const { data: jwbRes } = await db.from('jawaban_siswa')
-                    .select('id, id_soal, teks_esai, skor_esai')
-                    .eq('id_peserta', idSiswa)
-                    .in('id_soal', arrayIdSoalEsai);
+                    .select('*')
+                    .in('id_peserta', kandidatIds)
+                    .in('id_soal', arrayIdSoalEsai)
+                    .order('updated_at', { ascending: true });
                 jawabanData = jwbRes || [];
             }
 
@@ -481,35 +507,46 @@
 
             for (let idx = 0; idx < soalEsai.length; idx++) {
                 const soal = soalEsai[idx];
-                let jwb = jawabanData.find(j => String(j.id_soal) === String(soal.id));
+                const daftarJwbSoal = jawabanData.filter(j => String(j.id_soal) === String(soal.id));
+                let jwb = daftarJwbSoal.length > 0 ? daftarJwbSoal[daftarJwbSoal.length - 1] : null;
                 
                 if (!jwb) {
-                    const { data: newJwb, error: errIns } = await db.from('jawaban_siswa').insert([{
-                        id_peserta: idSiswa,
-                        id_soal: soal.id,
-                        teks_esai: "- Siswa tidak mengisi jawaban esai -",
-                        skor_esai: 0
-                    }]).select().single();
+                    const { data: newJwb, error: errIns } = await db.from('jawaban_siswa')
+                        .insert([{
+                            id_peserta: idPeserta,
+                            id_soal: soal.id,
+                            teks_esai: "- Siswa tidak mengisi jawaban esai -",
+                            skor_esai: 0
+                        }])
+                        .select()
+                        .single();
 
-                    if (!errIns && newJwb) {
+                    if (errIns) {
+                        console.error(`Gagal insert record esai soal ${idx + 1}:`, errIns);
+                    } else if (newJwb) {
                         jwb = newJwb;
                         jawabanData.push(newJwb);
                     }
                 }
 
                 const idJawaban = jwb ? jwb.id : null;
-                const teksJwb = jwb ? (jwb.teks_esai || "- Siswa tidak mengisi jawaban esai -") : "- Belum ada data jawaban siswa -";
+                const teksJwb = jwb ? (jwb.teks_esai || "- Siswa tidak mengisi jawaban esai -") : "- Gagal memuat record jawaban di database -";
                 const skorSkrg = jwb ? (jwb.skor_esai || 0) : 0;
                 const bobotMaks = soal.bobot_skor || soal.bobot || 10; 
 
                 if (idJawaban) {
-                    dataEsaiAktif.push({ id_jawaban: idJawaban, element_id: `skor-esai-${idx}` });
+                    dataEsaiAktif.push({
+                        id_jawaban: idJawaban,
+                        all_ids: daftarJwbSoal.length > 0 ? daftarJwbSoal.map(item => item.id) : [idJawaban],
+                        element_id: `skor-esai-${idx}`
+                    });
                 }
 
                 container.innerHTML += `
                     <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-3">
                         <div class="text-sm text-gray-700 font-semibold border-b pb-2">
                             <span class="text-amber-600 mr-1 font-bold">Pertanyaan Esai ${idx + 1}:</span> ${soal.teks_pertanyaan || soal.pertanyaan || 'Soal tanpa teks'}
+                            ${!idJawaban ? '<span class="ml-2 text-xs text-red-600 font-bold">(Record DB gagal dibuat - cek RLS)</span>' : ''}
                         </div>
                         <div class="bg-gray-50 p-4 rounded-lg text-sm text-gray-800 whitespace-pre-wrap font-serif border border-gray-200">${teksJwb}</div>
                         <div class="flex items-center justify-end space-x-3 bg-amber-50 p-3 rounded-lg border border-amber-100">
@@ -526,7 +563,11 @@
         }
 
         async function simpanKoreksiEsai() {
-            if (dataEsaiAktif.length === 0) { tutupModalEsai(); return; }
+            if (dataEsaiAktif.length === 0) { 
+                alert("Tidak ada record jawaban esai yang ditemukan untuk disimpan.");
+                tutupModalEsai(); 
+                return; 
+            }
             
             const btn = event.currentTarget;
             const originalText = btn.innerHTML;
@@ -534,22 +575,35 @@
             btn.disabled = true;
 
             let errorCount = 0;
+            let updatedRowsTotal = 0;
+
             for (const item of dataEsaiAktif) {
                 const inputEl = document.getElementById(item.element_id);
                 const inputVal = inputEl ? (parseInt(inputEl.value) || 0) : 0;
-                const { error } = await db.from('jawaban_siswa').update({ skor_esai: inputVal }).eq('id', item.id_jawaban);
-                if (error) errorCount++;
+                const { data, error } = await db.from('jawaban_siswa')
+                    .update({ skor_esai: inputVal, updated_at: new Date().toISOString() })
+                    .in('id', item.all_ids)
+                    .select('id');
+
+                if (error) {
+                    console.error("Error update skor esai:", error);
+                    errorCount++;
+                } else if (data) {
+                    updatedRowsTotal += data.length;
+                }
             }
 
             btn.innerHTML = originalText;
             btn.disabled = false;
 
-            if (errorCount === 0) {
-                alert("Nilai esai berhasil disimpan!");
+            if (errorCount > 0) {
+                alert(`Terjadi kesalahan saat menyimpan ${errorCount} nilai.`);
+            } else if (updatedRowsTotal === 0) {
+                alert("Database menolak perubahan nilai (0 baris ter-update). Periksa kebijakan RLS UPDATE pada tabel jawaban_siswa di Supabase.");
+            } else {
+                alert(`Berhasil menyimpan ${dataEsaiAktif.length} nilai esai!`);
                 tutupModalEsai();
                 kalkulasiNilaiSesi(); 
-            } else {
-                alert(`Terjadi kesalahan saat menyimpan ${errorCount} nilai.`);
             }
         }
 
