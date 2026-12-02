@@ -160,7 +160,7 @@
     </div>
 
     <!-- MODAL KOREKSI ESAI -->
-    <div id="modal-esai" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+    <div id="modal-esai" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col max-h-[90vh] overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center shrink-0">
                 <h3 class="font-bold text-gray-800"><i class="fa-solid fa-pen-to-square text-amber-500 mr-2"></i>Koreksi Esai Siswa</h3>
@@ -180,6 +180,89 @@
         </div>
     </div>
 
+    <!-- MODAL RINCIAN HASIL SISWA -->
+    <div id="modal-rincian" class="fixed inset-0 bg-slate-950/75 z-50 hidden flex items-center justify-center p-3 md:p-5 no-print">
+        <div class="bg-slate-900 text-slate-100 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-5xl flex flex-col max-h-[92vh] overflow-hidden">
+            
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-start shrink-0 bg-slate-900">
+                <div>
+                    <h3 class="text-base md:text-lg font-bold text-white" id="rincian-judul-siswa">Rincian Hasil: -</h3>
+                    <p class="text-xs text-slate-400 mt-0.5" id="rincian-subjudul-siswa">Kelas -</p>
+                </div>
+                <button onclick="tutupModalRincian()" class="text-slate-400 hover:text-white transition-colors p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Isi Modal -->
+            <div class="p-5 md:p-6 overflow-y-auto flex-1 space-y-5">
+                
+                <!-- 4 Kartu Ringkasan -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                    <div class="bg-slate-800/80 border border-slate-700/70 rounded-xl p-4">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nilai Akhir</p>
+                        <p class="text-2xl md:text-3xl font-extrabold text-blue-400 mt-1" id="rincian-nilai-akhir">0</p>
+                        <p class="text-xs font-semibold mt-1" id="rincian-status-kkm">-</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/70 rounded-xl p-4">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Perolehan Bobot</p>
+                        <p class="text-xl md:text-2xl font-extrabold text-white mt-1" id="rincian-bobot">0 / 0</p>
+                        <p class="text-xs text-slate-400 mt-1">Skor mentah total paket</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-emerald-500/40 rounded-xl p-4">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Benar / Esai Dinilai</p>
+                        <p class="text-2xl md:text-3xl font-extrabold text-emerald-400 mt-1" id="rincian-benar">0</p>
+                        <p class="text-xs text-slate-400 mt-1" id="rincian-sub-benar">0 esai dinilai</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-rose-500/40 rounded-xl p-4">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Salah / Kosong</p>
+                        <p class="text-2xl md:text-3xl font-extrabold text-rose-400 mt-1" id="rincian-salah">0</p>
+                        <p class="text-xs text-slate-400 mt-1" id="rincian-sub-salah">0 kosong · 0 manual</p>
+                    </div>
+                </div>
+
+                <!-- Tabel Rincian Per Nomor Soal -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="text-[11px] text-slate-400 uppercase tracking-wider border-b border-slate-800 bg-slate-800/50">
+                                    <th class="px-4 py-3 font-semibold text-center w-14">Nomor</th>
+                                    <th class="px-4 py-3 font-semibold w-36">Tipe Soal</th>
+                                    <th class="px-4 py-3 font-semibold">Jawaban Siswa</th>
+                                    <th class="px-4 py-3 font-semibold">Kunci Jawaban / Pedoman</th>
+                                    <th class="px-4 py-3 font-semibold text-center w-40">Status</th>
+                                    <th class="px-4 py-3 font-semibold text-right w-24">Skor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rincian-tabel-body" class="text-xs md:text-sm divide-y divide-slate-800/80 text-slate-200">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-3.5 border-t border-slate-800 bg-slate-900 flex flex-wrap gap-2 justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="aturTandaTanganGuru()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-semibold px-4 py-2 rounded-xl text-xs md:text-sm transition-colors cursor-pointer">
+                        <i class="fa-solid fa-signature mr-1.5"></i>Tanda Tangan Guru
+                    </button>
+                    <span id="label-ttd-aktif" class="text-xs text-slate-400 hidden sm:inline"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="tutupModalRincian()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold px-4 py-2 rounded-xl text-xs md:text-sm transition-colors cursor-pointer">
+                        Tutup
+                    </button>
+                    <button type="button" onclick="cetakLembarHasilA4()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl text-xs md:text-sm shadow-md transition-colors cursor-pointer">
+                        <i class="fa-solid fa-print mr-1.5"></i>Cetak Lembar Hasil Siswa (A4)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- SCRIPT UTAMA -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
@@ -188,6 +271,11 @@
         let currentUser = null;
         let dataRekapGlobal = []; 
         let currentIdPaket = null;
+        let currentNamaSesi = "";
+        let listSoalGlobal = [];
+        let listJawabanGlobal = [];
+        let rincianAktifCetak = null;
+        let namaGuruTTD = localStorage.getItem('ttdGuruCBT') || "";
         
         let dataEsaiAktif = [];
         let idSiswaAktif = null;
@@ -196,6 +284,9 @@
             window.location.href = "login.html";
         } else {
             currentUser = JSON.parse(sessionData);
+            if (!namaGuruTTD && currentUser.nama) {
+                namaGuruTTD = currentUser.nama;
+            }
             sesuaikanSidebarUntukGuru();
             muatOpsiSesi();
         }
@@ -289,8 +380,8 @@
             if (!idSesi) return;
 
             currentIdPaket = selectSesi.options[selectSesi.selectedIndex].getAttribute('data-paket');
-            const namaSesi = selectSesi.options[selectSesi.selectedIndex].text;
-            document.getElementById('print-judul-sesi').innerText = `Sesi: ${namaSesi}`;
+            currentNamaSesi = selectSesi.options[selectSesi.selectedIndex].text;
+            document.getElementById('print-judul-sesi').innerText = `Sesi: ${currentNamaSesi}`;
 
             const tbody = document.getElementById('tabel-nilai-body');
             tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengalkulasi data...</td></tr>`;
@@ -300,7 +391,13 @@
                     .select('*')
                     .eq('id_paket', currentIdPaket);
 
-                const listSoal = soalData || [];
+                const listSoal = (soalData || []).sort((a, b) => {
+                    const noA = Number(a.nomor_soal ?? a.no_soal ?? a.urutan ?? 0);
+                    const noB = Number(b.nomor_soal ?? b.no_soal ?? b.urutan ?? 0);
+                    if (noA !== noB) return noA - noB;
+                    return String(a.id).localeCompare(String(b.id));
+                });
+                listSoalGlobal = listSoal;
                 const arrayIdSoal = listSoal.map(s => s.id);
 
                 const { data: logData, error: errLog } = await db.from('log_ujian')
@@ -347,6 +444,7 @@
                 }
 
                 const listJawaban = await ambilSemuaJawabanBySoal(arrayIdSoal);
+                listJawabanGlobal = listJawaban;
                 dataRekapGlobal = [];
 
                 siswaMasukNilai.forEach(siswa => {
@@ -397,6 +495,7 @@
 
                     dataRekapGlobal.push({
                         id_siswa: siswa.id_siswa,
+                        nisn: siswa.nisn || pesertaMatch?.nisn || pesertaMatch?.username || "-",
                         id_peserta: idPesertaValid,
                         kandidat_ids: [...new Set(kandidatIds)],
                         nama_siswa: siswa.nama_siswa,
@@ -450,13 +549,275 @@
                         <td class="px-4 py-3 text-center font-bold text-amber-600">${rk.skor_esai}</td>
                         <td class="px-4 py-3 text-center"><span class="bg-blue-100 text-blue-800 font-black px-3 py-1.5 rounded-lg text-base">${rk.nilai_akhir}</span></td>
                         <td class="px-4 py-3 text-center no-print">
-                            <button onclick="bukaModalKoreksiEsai('${rk.id_peserta}', '${rk.nama_siswa}', '${rk.kelas}')" class="bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer">
-                                <i class="fa-solid fa-pen-to-square mr-1"></i>Koreksi Esai
-                            </button>
+                            <div class="inline-flex flex-wrap items-center justify-center gap-1.5">
+                                <button onclick="bukaModalRincianHasil('${rk.id_peserta}')" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer" title="Lihat Rincian Jawaban & Cetak A4">
+                                    <i class="fa-solid fa-magnifying-glass-chart mr-1 text-sky-400"></i>Rincian
+                                </button>
+                                <button onclick="bukaModalKoreksiEsai('${rk.id_peserta}', '${rk.nama_siswa.replace(/'/g, "\\'")}', '${rk.kelas}')" class="bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square mr-1"></i>Koreksi Esai
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
             });
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function bukaModalRincianHasil(idPeserta) {
+            const rk = dataRekapGlobal.find(r => String(r.id_peserta) === String(idPeserta));
+            if (!rk) return;
+
+            const kkm = 75;
+            const jwbSiswaIni = listJawabanGlobal.filter(j => rk.kandidat_ids.includes(String(j.id_peserta)));
+
+            let totalSkorPerolehan = 0;
+            let totalBobotPaket = 0;
+            let jmlBenar = 0;
+            let jmlSalah = 0;
+            let jmlKosong = 0;
+            let jmlManual = 0;
+            const rowsDetail = [];
+
+            listSoalGlobal.forEach((soal, idx) => {
+                const nomor = soal.nomor_soal ?? soal.no_soal ?? (idx + 1);
+                const daftarJwb = jwbSiswaIni.filter(j => String(j.id_soal) === String(soal.id));
+                const jwb = daftarJwb.length > 0 ? daftarJwb[daftarJwb.length - 1] : null;
+
+                const jenisRaw = (soal.tipe_soal || soal.tipe || soal.jenis_soal || "").toLowerCase();
+                const isEsai = jenisRaw.includes('esai') || jenisRaw.includes('essay') || jenisRaw.includes('uraian') || jenisRaw === '2';
+                const bobotMaks = Number(soal.bobot_skor ?? soal.bobot ?? soal.poin ?? (isEsai ? 10 : 1));
+                totalBobotPaket += bobotMaks;
+
+                let labelTipe = "Pilihan Ganda";
+                if (isEsai) labelTipe = "Esai / Uraian";
+                else if (jenisRaw.includes('kompleks')) labelTipe = "PG Kompleks";
+                else if (jenisRaw.includes('benar') || jenisRaw.includes('bs')) labelTipe = "Benar / Salah";
+                else if (jenisRaw.includes('isian') || jenisRaw.includes('singkat')) labelTipe = "Isian Singkat";
+
+                if (isEsai) {
+                    const teksJwb = jwb && jwb.teks_esai ? String(jwb.teks_esai).trim() : "";
+                    const isKosong = teksJwb === "" || teksJwb === "- Siswa tidak mengisi jawaban esai -";
+                    const skorDapat = jwb ? Number(jwb.skor_esai || 0) : 0;
+                    totalSkorPerolehan += skorDapat;
+                    jmlManual++;
+
+                    if (isKosong) jmlKosong++;
+                    if (skorDapat > 0) jmlBenar++;
+                    else jmlSalah++;
+
+                    const pedoman = soal.kunci_jawaban || soal.pembahasan || soal.teks_pertanyaan || soal.pertanyaan || "-";
+                    rowsDetail.push({
+                        nomor,
+                        tipe: labelTipe,
+                        jawabanSiswa: isKosong ? "(Kosong)" : teksJwb,
+                        kunci: pedoman,
+                        statusText: skorDapat > 0 ? "Dinilai (Manual Guru)" : (isKosong ? "Kosong (Manual)" : "0 Poin (Manual)"),
+                        statusJenis: skorDapat > 0 ? "manual_ok" : "salah",
+                        skorDapat,
+                        bobotMaks
+                    });
+                } else {
+                    const kunciRaw = soal.kunci_jawaban ?? soal.kunci ?? soal.jawaban_benar ?? "";
+                    const jawabRaw = jwb ? (jwb.jawaban_dipilih ?? jwb.pilihan ?? jwb.jawaban ?? jwb.opsi_pilih ?? "") : "";
+                    const kunciTrim = String(kunciRaw).trim();
+                    const jawabTrim = String(jawabRaw).trim();
+                    const isKosong = jawabTrim === "";
+                    const isBenar = !isKosong && kunciTrim.toUpperCase() === jawabTrim.toUpperCase();
+                    const skorDapat = isBenar ? bobotMaks : 0;
+
+                    totalSkorPerolehan += skorDapat;
+                    if (isBenar) {
+                        jmlBenar++;
+                    } else {
+                        jmlSalah++;
+                        if (isKosong) jmlKosong++;
+                    }
+
+                    rowsDetail.push({
+                        nomor,
+                        tipe: labelTipe,
+                        jawabanSiswa: isKosong ? "(Kosong)" : jawabTrim,
+                        kunci: kunciTrim || "-",
+                        statusText: isBenar ? "Benar" : (isKosong ? "Kosong" : "Salah"),
+                        statusJenis: isBenar ? "benar" : "salah",
+                        skorDapat,
+                        bobotMaks
+                    });
+                }
+            });
+
+            const nilaiAkhirTampil = totalBobotPaket > 0 ? rk.nilai_akhir : 0;
+            const tuntas = nilaiAkhirTampil >= kkm;
+
+            document.getElementById('rincian-judul-siswa').innerText = `Rincian Hasil: ${rk.nama_siswa}`;
+            document.getElementById('rincian-subjudul-siswa').innerText = `NISN/ID ${rk.nisn} · Kelas ${rk.kelas} · ${currentNamaSesi}`;
+            document.getElementById('rincian-nilai-akhir').innerText = Number(nilaiAkhirTampil).toFixed(2).replace(/\.00$/, '');
+            
+            const elKkm = document.getElementById('rincian-status-kkm');
+            elKkm.innerText = tuntas ? `Tuntas (KKM ${kkm})` : `Remedial (KKM ${kkm})`;
+            elKkm.className = `text-xs font-semibold mt-1 ${tuntas ? 'text-emerald-400' : 'text-amber-400'}`;
+
+            document.getElementById('rincian-bobot').innerText = `${totalSkorPerolehan.toFixed(2)} / ${totalBobotPaket.toFixed(2)}`;
+            document.getElementById('rincian-benar').innerText = jmlBenar;
+            document.getElementById('rincian-sub-benar').innerText = `${jmlManual} soal manual`;
+            document.getElementById('rincian-salah').innerText = jmlSalah;
+            document.getElementById('rincian-sub-salah').innerText = `${jmlKosong} kosong · ${jmlManual} manual`;
+
+            const labelTtd = document.getElementById('label-ttd-aktif');
+            labelTtd.innerText = namaGuruTTD ? `TTD: ${namaGuruTTD}` : "";
+
+            const tbody = document.getElementById('rincian-tabel-body');
+            tbody.innerHTML = rowsDetail.map(row => {
+                const badgeClass = row.statusJenis === 'benar'
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
+                    : row.statusJenis === 'manual_ok'
+                        ? 'bg-teal-500/15 text-teal-300 border border-teal-500/40'
+                        : 'bg-rose-500/15 text-rose-300 border border-rose-500/40';
+
+                return `
+                    <tr class="hover:bg-slate-800/40 align-top">
+                        <td class="px-4 py-3 text-center font-bold text-slate-300">${row.nomor}</td>
+                        <td class="px-4 py-3 font-semibold text-sky-400 whitespace-nowrap">${row.tipe}</td>
+                        <td class="px-4 py-3 text-slate-200 whitespace-pre-wrap max-w-xs">${escapeHtml(row.jawabanSiswa)}</td>
+                        <td class="px-4 py-3 text-emerald-400 whitespace-pre-wrap max-w-md">${escapeHtml(row.kunci)}</td>
+                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${row.statusText}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right font-mono font-bold text-slate-200 whitespace-nowrap">
+                            ${row.skorDapat.toFixed(2)} /<br><span class="text-slate-400 font-normal">${row.bobotMaks.toFixed(2)}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            rincianAktifCetak = {
+                siswa: rk,
+                sesi: currentNamaSesi,
+                nilaiAkhir: nilaiAkhirTampil,
+                tuntas,
+                kkm,
+                totalSkorPerolehan,
+                totalBobotPaket,
+                jmlBenar,
+                jmlSalah,
+                jmlKosong,
+                jmlManual,
+                rowsDetail
+            };
+
+            document.getElementById('modal-rincian').classList.remove('hidden');
+            if (window.MathJax) MathJax.typeset();
+        }
+
+        function tutupModalRincian() {
+            document.getElementById('modal-rincian').classList.add('hidden');
+        }
+
+        function aturTandaTanganGuru() {
+            const inputNama = prompt("Masukkan Nama & Gelar Guru untuk Lembar Hasil Siswa (A4):", namaGuruTTD || (currentUser?.nama || ""));
+            if (inputNama !== null) {
+                namaGuruTTD = inputNama.trim();
+                localStorage.setItem('ttdGuruCBT', namaGuruTTD);
+                document.getElementById('label-ttd-aktif').innerText = namaGuruTTD ? `TTD: ${namaGuruTTD}` : "";
+            }
+        }
+
+        function cetakLembarHasilA4() {
+            if (!rincianAktifCetak) return;
+            const d = rincianAktifCetak;
+            const tglCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const guruPenandatangan = namaGuruTTD || "........................................";
+
+            const barisHtml = d.rowsDetail.map(r => `
+                <tr>
+                    <td style="text-align:center;">${r.nomor}</td>
+                    <td>${escapeHtml(r.tipe)}</td>
+                    <td style="white-space:pre-wrap;">${escapeHtml(r.jawabanSiswa)}</td>
+                    <td style="white-space:pre-wrap;">${escapeHtml(r.kunci)}</td>
+                    <td style="text-align:center;">${escapeHtml(r.statusText)}</td>
+                    <td style="text-align:right;">${r.skorDapat.toFixed(2)} / ${r.bobotMaks.toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const win = window.open('', '_blank', 'width=900,height=1100');
+            win.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Lembar Hasil Siswa - ${escapeHtml(d.siswa.nama_siswa)}</title>
+                    <style>
+                        @page { size: A4; margin: 14mm; }
+                        body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 11pt; }
+                        .kop { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 14px; }
+                        .kop h2 { margin: 0; font-size: 14pt; text-transform: uppercase; }
+                        .kop p { margin: 2px 0 0; font-size: 10pt; color: #444; }
+                        .info { width: 100%; margin-bottom: 12px; font-size: 10pt; }
+                        .info td { padding: 3px 4px; }
+                        .ringkasan { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+                        .ringkasan td { border: 1px solid #888; padding: 8px; text-align: center; width: 25%; }
+                        .ringkasan .lbl { font-size: 8.5pt; color: #555; text-transform: uppercase; }
+                        .ringkasan .val { font-size: 13pt; font-weight: bold; margin-top: 3px; }
+                        table.detail { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+                        table.detail th, table.detail td { border: 1px solid #888; padding: 5px 6px; vertical-align: top; }
+                        table.detail th { background: #f0f0f0; }
+                        .ttd { margin-top: 24px; width: 100%; font-size: 10pt; }
+                        .ttd td { width: 50%; text-align: center; vertical-align: top; }
+                    </style>
+                </head>
+                <body>
+                    <div class="kop">
+                        <h2>Lembar Rincian Hasil Ujian CBT</h2>
+                        <p>SMAN 1 Tebing Tinggi · Kabupaten Balangan</p>
+                    </div>
+                    <table class="info">
+                        <tr><td style="width:18%;"><strong>Nama Siswa</strong></td><td style="width:35%;">: ${escapeHtml(d.siswa.nama_siswa)}</td><td style="width:18%;"><strong>Sesi Ujian</strong></td><td>: ${escapeHtml(d.sesi)}</td></tr>
+                        <tr><td><strong>Kelas</strong></td><td>: ${escapeHtml(d.siswa.kelas)}</td><td><strong>Status</strong></td><td>: ${d.tuntas ? 'Tuntas' : 'Remedial'} (KKM ${d.kkm})</td></tr>
+                    </table>
+                    <table class="ringkasan">
+                        <tr>
+                            <td><div class="lbl">Nilai Akhir</div><div class="val">${Number(d.nilaiAkhir).toFixed(2).replace(/\.00$/, '')}</div></td>
+                            <td><div class="lbl">Perolehan Bobot</div><div class="val">${d.totalSkorPerolehan.toFixed(2)} / ${d.totalBobotPaket.toFixed(2)}</div></td>
+                            <td><div class="lbl">Benar</div><div class="val">${d.jmlBenar}</div></td>
+                            <td><div class="lbl">Salah / Kosong</div><div class="val">${d.jmlSalah} (${d.jmlKosong} kosong)</div></td>
+                        </tr>
+                    </table>
+                    <table class="detail">
+                        <thead>
+                            <tr>
+                                <th style="width:35px;">No</th>
+                                <th style="width:95px;">Tipe</th>
+                                <th>Jawaban Siswa</th>
+                                <th>Kunci / Pedoman</th>
+                                <th style="width:105px;">Status</th>
+                                <th style="width:75px;">Skor</th>
+                            </tr>
+                        </thead>
+                        <tbody>${barisHtml}</tbody>
+                    </table>
+                    <table class="ttd">
+                        <tr>
+                            <td></td>
+                            <td>
+                                Tebing Tinggi, ${tglCetak}<br>
+                                Guru Mata Pelajaran,<br><br><br><br>
+                                <strong><u>${escapeHtml(guruPenandatangan)}</u></strong>
+                            </td>
+                        </tr>
+                    </table>
+                    <script>window.onload = function() { window.print(); };<\/script>
+                </body>
+                </html>
+            `);
+            win.document.close();
         }
 
         async function bukaModalKoreksiEsai(idPeserta, nama, kelas) {
