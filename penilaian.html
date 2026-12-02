@@ -122,6 +122,31 @@
                     </div>
                 </div>
 
+                <!-- Ringkasan Kehadiran Peserta -->
+                <div id="panel-ringkasan-hadir" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
+                    <div onclick="ubahFilterKehadiran('Semua')" class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition" title="Tampilkan semua siswa">
+                        <div>
+                            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Siswa Kelas</p>
+                            <p class="text-2xl font-black text-gray-800 mt-0.5" id="stat-total-siswa">0</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+                    </div>
+                    <div onclick="ubahFilterKehadiran('Hadir')" class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 flex items-center justify-between cursor-pointer hover:bg-emerald-50/40 transition" title="Tampilkan hanya yang hadir">
+                        <div>
+                            <p class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Hadir / Mengikuti Ujian</p>
+                            <p class="text-2xl font-black text-emerald-700 mt-0.5" id="stat-hadir-siswa">0</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></div>
+                    </div>
+                    <div onclick="ubahFilterKehadiran('Tidak Hadir')" class="bg-white p-4 rounded-xl shadow-sm border border-rose-200 flex items-center justify-between cursor-pointer hover:bg-rose-50/40 transition" title="Tampilkan daftar siswa tidak hadir (susulan)">
+                        <div>
+                            <p class="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Tidak Hadir (Susulan)</p>
+                            <p class="text-2xl font-black text-rose-600 mt-0.5" id="stat-absen-siswa">0</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark"></i></div>
+                    </div>
+                </div>
+
                 <!-- Judul Cetak Leger -->
                 <div class="hidden print:block text-center mb-6">
                     <h2 class="text-2xl font-bold uppercase">Leger Nilai Ujian</h2>
@@ -131,9 +156,16 @@
 
                 <!-- Tabel Rekapitulasi Nilai -->
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center no-print">
+                    <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex flex-wrap gap-3 justify-between items-center no-print">
                         <h4 class="font-bold text-gray-800"><i class="fa-solid fa-list-ol text-blue-600 mr-2"></i>Daftar Nilai Peserta</h4>
-                        <button onclick="kalkulasiNilaiSesi()" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right mr-1"></i>Kalkulasi Ulang</button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filter-kehadiran" onchange="renderTabelNilai()" class="bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
+                                <option value="Semua">Semua Status (Hadir & Tidak Hadir)</option>
+                                <option value="Hadir">Hanya yang Hadir</option>
+                                <option value="Tidak Hadir">Hanya Tidak Hadir (Susulan)</option>
+                            </select>
+                            <button onclick="kalkulasiNilaiSesi()" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right mr-1"></i>Kalkulasi Ulang</button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -175,7 +207,7 @@
             <div id="konten-list-esai" class="p-6 overflow-y-auto flex-1 space-y-6"></div>
 
             <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 text-right shrink-0">
-                <button onclick="simpanKoreksiEsai()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition-colors cursor-pointer"><i class="fa-solid fa-check mr-2"></i>Simpan Seluruh Nilai Esai</button>
+                <button onclick="simpanKoreksiEsai(event)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition-colors cursor-pointer"><i class="fa-solid fa-check mr-2"></i>Simpan Seluruh Nilai Esai</button>
             </div>
         </div>
     </div>
@@ -184,7 +216,6 @@
     <div id="modal-rincian" class="fixed inset-0 bg-slate-950/75 z-50 hidden flex items-center justify-center p-3 md:p-5 no-print">
         <div class="bg-slate-900 text-slate-100 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-5xl flex flex-col max-h-[92vh] overflow-hidden">
             
-            <!-- Header Modal -->
             <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-start shrink-0 bg-slate-900">
                 <div>
                     <h3 class="text-base md:text-lg font-bold text-white" id="rincian-judul-siswa">Rincian Hasil: -</h3>
@@ -195,10 +226,8 @@
                 </button>
             </div>
 
-            <!-- Isi Modal -->
             <div class="p-5 md:p-6 overflow-y-auto flex-1 space-y-5">
                 
-                <!-- 4 Kartu Ringkasan -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
                     <div class="bg-slate-800/80 border border-slate-700/70 rounded-xl p-4">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nilai Akhir</p>
@@ -222,7 +251,6 @@
                     </div>
                 </div>
 
-                <!-- Tabel Rincian Per Nomor Soal -->
                 <div class="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -243,7 +271,6 @@
                 </div>
             </div>
 
-            <!-- Footer Modal -->
             <div class="px-6 py-3.5 border-t border-slate-800 bg-slate-900 flex flex-wrap gap-2 justify-between items-center shrink-0">
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="aturTandaTanganGuru()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-semibold px-4 py-2 rounded-xl text-xs md:text-sm transition-colors cursor-pointer">
@@ -313,6 +340,22 @@
             }
         }
 
+        function ubahFilterKehadiran(nilai) {
+            const sel = document.getElementById('filter-kehadiran');
+            if (sel) {
+                sel.value = nilai;
+                renderTabelNilai();
+            }
+        }
+
+        function cocokTargetKelas(kelasSiswa, targetKelas) {
+            const k = String(kelasSiswa || "").trim().toUpperCase();
+            const t = String(targetKelas || "").trim().toUpperCase();
+            if (!t || t === "SEMUA") return true;
+            if (!k) return false;
+            return k === t || k.startsWith(t + " ") || k.startsWith(t + "-");
+        }
+
         async function muatOpsiSesi() {
             const selectSesi = document.getElementById('pilih-sesi-nilai');
             selectSesi.innerHTML = '<option value="">-- Memuat Sesi Ujian --</option>';
@@ -339,7 +382,7 @@
 
                 selectSesi.innerHTML = '<option value="">-- Pilih Sesi Ujian --</option>';
                 data.forEach(s => {
-                    selectSesi.innerHTML += `<option value="${s.id}" data-paket="${s.id_paket}">${s.nama_sesi} (Kelas ${s.target_kelas})</option>`;
+                    selectSesi.innerHTML += `<option value="${s.id}" data-paket="${s.id_paket}" data-target-kelas="${s.target_kelas || ''}">${s.nama_sesi} (Kelas ${s.target_kelas})</option>`;
                 });
 
             } catch (err) {
@@ -348,7 +391,6 @@
             }
         }
 
-        // Ambil seluruh jawaban siswa tanpa terpotong limit 1000 baris Supabase
         async function ambilSemuaJawabanBySoal(arrayIdSoal) {
             let hasilSemua = [];
             if (!arrayIdSoal || arrayIdSoal.length === 0) return hasilSemua;
@@ -379,12 +421,14 @@
             const idSesi = selectSesi.value;
             if (!idSesi) return;
 
-            currentIdPaket = selectSesi.options[selectSesi.selectedIndex].getAttribute('data-paket');
-            currentNamaSesi = selectSesi.options[selectSesi.selectedIndex].text;
+            const optTerpilih = selectSesi.options[selectSesi.selectedIndex];
+            currentIdPaket = optTerpilih.getAttribute('data-paket');
+            const targetKelasSesi = optTerpilih.getAttribute('data-target-kelas') || "";
+            currentNamaSesi = optTerpilih.text;
             document.getElementById('print-judul-sesi').innerText = `Sesi: ${currentNamaSesi}`;
 
             const tbody = document.getElementById('tabel-nilai-body');
-            tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengalkulasi data...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengalkulasi data & mencocokkan kehadiran siswa...</td></tr>`;
 
             try {
                 const { data: soalData } = await db.from('bank_soal')
@@ -400,29 +444,26 @@
                 listSoalGlobal = listSoal;
                 const arrayIdSoal = listSoal.map(s => s.id);
 
-                const { data: logData, error: errLog } = await db.from('log_ujian')
-                    .select('*')
-                    .eq('id_sesi', idSesi);
-                
-                const { data: pesertaData } = await db.from('peserta_ujian')
-                    .select('*')
-                    .eq('id_sesi', idSesi);
-                const listPeserta = pesertaData || [];
+                const [resLog, resPeserta, resMasterSiswa] = await Promise.all([
+                    db.from('log_ujian').select('*').eq('id_sesi', idSesi),
+                    db.from('peserta_ujian').select('*').eq('id_sesi', idSesi),
+                    db.from('siswa').select('id, nisn, nama_lengkap, kelas')
+                ]);
+
+                const logData = resLog.data || [];
+                const listPeserta = resPeserta.data || [];
+                const masterSiswaTarget = (resMasterSiswa.data || []).filter(ms => cocokTargetKelas(ms.kelas, targetKelasSesi));
 
                 const filterSelect = document.getElementById('filter-kelas');
                 filterSelect.innerHTML = `<option value="Semua">Semua Kelas</option>`;
 
-                if (errLog || !logData || logData.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-amber-500 italic">Belum ada peserta yang masuk pada sesi ini.</td></tr>`;
-                    dataRekapGlobal = [];
-                    return;
-                }
-
-                const uniqueKelas = [...new Set(logData.map(item => item.kelas))].sort();
+                const gabunganKelas = [
+                    ...masterSiswaTarget.map(ms => ms.kelas),
+                    ...logData.map(item => item.kelas)
+                ].filter(k => k && k.trim() !== "");
+                const uniqueKelas = [...new Set(gabunganKelas)].sort();
                 uniqueKelas.forEach(k => { 
-                    if(k && k.trim() !== "") {
-                        filterSelect.innerHTML += `<option value="${k}">Kelas ${k}</option>`; 
-                    }
+                    filterSelect.innerHTML += `<option value="${k}">Kelas ${k}</option>`; 
                 });
                 document.getElementById('print-kelas-sesi').innerText = "Semua Kelas";
 
@@ -437,15 +478,11 @@
                     return statusValidNilai.includes(stLog) || statusValidNilai.includes(stPeserta);
                 });
 
-                if (siswaMasukNilai.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-amber-500 italic">Peserta terdaftar, tetapi belum ada yang menyelesaikan ujian atau terblokir.</td></tr>`;
-                    dataRekapGlobal = [];
-                    return;
-                }
-
                 const listJawaban = await ambilSemuaJawabanBySoal(arrayIdSoal);
                 listJawabanGlobal = listJawaban;
                 dataRekapGlobal = [];
+
+                const idSiswaSudahTercatat = new Set();
 
                 siswaMasukNilai.forEach(siswa => {
                     let skorPG = 0;
@@ -455,6 +492,11 @@
                         String(p.id) === String(siswa.id_peserta) || 
                         String(p.id_siswa) === String(siswa.id_siswa)
                     );
+                    const masterMatch = masterSiswaTarget.find(ms => String(ms.id) === String(siswa.id_siswa));
+
+                    if (siswa.id_siswa) idSiswaSudahTercatat.add(String(siswa.id_siswa));
+                    if (pesertaMatch?.id_siswa) idSiswaSudahTercatat.add(String(pesertaMatch.id_siswa));
+
                     const idPesertaValid = siswa.id_peserta || (pesertaMatch ? pesertaMatch.id : siswa.id_siswa);
                     const kandidatIds = [
                         siswa.id_peserta,
@@ -495,20 +537,48 @@
 
                     dataRekapGlobal.push({
                         id_siswa: siswa.id_siswa,
-                        nisn: siswa.nisn || pesertaMatch?.nisn || pesertaMatch?.username || "-",
+                        nisn: siswa.nisn || masterMatch?.nisn || pesertaMatch?.nisn || pesertaMatch?.username || "-",
                         id_peserta: idPesertaValid,
                         kandidat_ids: [...new Set(kandidatIds)],
-                        nama_siswa: siswa.nama_siswa,
-                        kelas: siswa.kelas || "-",
+                        nama_siswa: siswa.nama_siswa || masterMatch?.nama_lengkap || "-",
+                        kelas: siswa.kelas || masterMatch?.kelas || "-",
                         status_ujian: isDiblokir ? 'Diblokir (Pelanggaran)' : 'Selesai',
                         is_diblokir: isDiblokir,
+                        is_tidak_hadir: false,
+                        masih_mengerjakan: false,
                         skor_pg: skorPG,
                         skor_esai: skorEsai,
                         nilai_akhir: skorPG + skorEsai
                     });
                 });
 
+                // Tambahkan siswa pada kelas target yang belum masuk/selesai ujian sebagai Tidak Hadir
+                masterSiswaTarget.forEach(ms => {
+                    if (idSiswaSudahTercatat.has(String(ms.id))) return;
+
+                    const logAktif = logData.find(l => String(l.id_siswa) === String(ms.id));
+                    const pesertaAktif = listPeserta.find(p => String(p.id_siswa) === String(ms.id));
+                    const masihMengerjakan = Boolean(logAktif || pesertaAktif);
+
+                    dataRekapGlobal.push({
+                        id_siswa: ms.id,
+                        nisn: ms.nisn || "-",
+                        id_peserta: pesertaAktif ? pesertaAktif.id : null,
+                        kandidat_ids: [],
+                        nama_siswa: ms.nama_lengkap || "-",
+                        kelas: ms.kelas || "-",
+                        status_ujian: masihMengerjakan ? 'Sedang Mengerjakan' : 'Tidak Hadir',
+                        is_diblokir: false,
+                        is_tidak_hadir: true,
+                        masih_mengerjakan: masihMengerjakan,
+                        skor_pg: 0,
+                        skor_esai: 0,
+                        nilai_akhir: 0
+                    });
+                });
+
                 dataRekapGlobal.sort((a, b) => a.nama_siswa.localeCompare(b.nama_siswa));
+                document.getElementById('panel-ringkasan-hadir').classList.remove('hidden');
                 renderTabelNilai();
 
             } catch (err) {
@@ -519,45 +589,68 @@
 
         function renderTabelNilai() {
             const filterKls = document.getElementById('filter-kelas').value;
+            const filterHadir = document.getElementById('filter-kehadiran').value;
             const tbody = document.getElementById('tabel-nilai-body');
             tbody.innerHTML = "";
 
-            let dataTampil = dataRekapGlobal;
+            let dataPerKelas = dataRekapGlobal;
             if (filterKls !== "Semua") {
-                dataTampil = dataRekapGlobal.filter(d => d.kelas === filterKls);
+                dataPerKelas = dataRekapGlobal.filter(d => d.kelas === filterKls);
                 document.getElementById('print-kelas-sesi').innerText = `Kelas: ${filterKls}`;
             } else {
                 document.getElementById('print-kelas-sesi').innerText = "Semua Kelas";
             }
 
+            const totalKelas = dataPerKelas.length;
+            const totalHadir = dataPerKelas.filter(d => !d.is_tidak_hadir).length;
+            const totalAbsen = dataPerKelas.filter(d => d.is_tidak_hadir).length;
+            document.getElementById('stat-total-siswa').innerText = totalKelas;
+            document.getElementById('stat-hadir-siswa').innerText = totalHadir;
+            document.getElementById('stat-absen-siswa').innerText = totalAbsen;
+
+            let dataTampil = dataPerKelas;
+            if (filterHadir === "Hadir") {
+                dataTampil = dataPerKelas.filter(d => !d.is_tidak_hadir);
+            } else if (filterHadir === "Tidak Hadir") {
+                dataTampil = dataPerKelas.filter(d => d.is_tidak_hadir);
+            }
+
             if (dataTampil.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-gray-500 italic">Tidak ada data untuk kelas ini.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-gray-500 italic">Tidak ada data untuk filter ini.</td></tr>`;
                 return;
             }
 
             dataTampil.forEach((rk, index) => {
-                const badgeBlokir = rk.is_diblokir
-                    ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">Diblokir</span>`
-                    : '';
+                let badgeStatus = '';
+                if (rk.is_diblokir) {
+                    badgeStatus = `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">Diblokir</span>`;
+                } else if (rk.masih_mengerjakan) {
+                    badgeStatus = `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">Sedang Ujian</span>`;
+                } else if (rk.is_tidak_hadir) {
+                    badgeStatus = `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">Tidak Hadir</span>`;
+                }
+
+                const rowBg = rk.is_tidak_hadir ? 'bg-rose-50/40 hover:bg-rose-50' : 'hover:bg-blue-50';
+                const aksiHtml = rk.is_tidak_hadir
+                    ? `<span class="text-xs italic text-rose-500 font-semibold">Belum mengikuti ujian</span>`
+                    : `<div class="inline-flex flex-wrap items-center justify-center gap-1.5">
+                            <button onclick="bukaModalRincianHasil('${rk.id_peserta}')" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer" title="Lihat Rincian Jawaban & Cetak A4">
+                                <i class="fa-solid fa-magnifying-glass-chart mr-1 text-sky-400"></i>Rincian
+                            </button>
+                            <button onclick="bukaModalKoreksiEsai('${rk.id_peserta}', '${rk.nama_siswa.replace(/'/g, "\\'")}', '${rk.kelas}')" class="bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i>Koreksi Esai
+                            </button>
+                       </div>`;
 
                 tbody.innerHTML += `
-                    <tr class="hover:bg-blue-50 transition-colors border-b border-gray-100">
+                    <tr class="${rowBg} transition-colors border-b border-gray-100">
                         <td class="px-4 py-3 text-center text-gray-500 font-bold">${index + 1}</td>
-                        <td class="px-4 py-3 font-bold">${rk.nama_siswa}${badgeBlokir}</td>
+                        <td class="px-4 py-3 font-bold">${rk.nama_siswa}${badgeStatus}</td>
                         <td class="px-4 py-3 text-center"><span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-bold">${rk.kelas}</span></td>
                         <td class="px-4 py-3 text-center font-bold text-gray-700">${rk.skor_pg}</td>
                         <td class="px-4 py-3 text-center font-bold text-amber-600">${rk.skor_esai}</td>
-                        <td class="px-4 py-3 text-center"><span class="bg-blue-100 text-blue-800 font-black px-3 py-1.5 rounded-lg text-base">${rk.nilai_akhir}</span></td>
-                        <td class="px-4 py-3 text-center no-print">
-                            <div class="inline-flex flex-wrap items-center justify-center gap-1.5">
-                                <button onclick="bukaModalRincianHasil('${rk.id_peserta}')" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer" title="Lihat Rincian Jawaban & Cetak A4">
-                                    <i class="fa-solid fa-magnifying-glass-chart mr-1 text-sky-400"></i>Rincian
-                                </button>
-                                <button onclick="bukaModalKoreksiEsai('${rk.id_peserta}', '${rk.nama_siswa.replace(/'/g, "\\'")}', '${rk.kelas}')" class="bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer">
-                                    <i class="fa-solid fa-pen-to-square mr-1"></i>Koreksi Esai
-                                </button>
-                            </div>
-                        </td>
+                        <td class="px-4 py-3 text-center"><span class="${rk.is_tidak_hadir ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-800'} font-black px-3 py-1.5 rounded-lg text-base">${rk.nilai_akhir}</span></td>
+                        <td class="px-4 py-3 text-center no-print">${aksiHtml}</td>
                     </tr>
                 `;
             });
@@ -892,8 +985,8 @@
 
                 const idJawaban = jwb ? jwb.id : null;
                 const teksJwb = jwb ? (jwb.teks_esai || "- Siswa tidak mengisi jawaban esai -") : "- Gagal memuat record jawaban di database -";
-                const skorSkrg = jwb ? (jwb.skor_esai || 0) : 0;
-                const bobotMaks = soal.bobot_skor || soal.bobot || 10; 
+                const skorSkrg = Number(jwb ? (jwb.skor_esai || 0) : 0);
+                const bobotMaks = Number(soal.bobot_skor || soal.bobot || 10); 
 
                 if (idJawaban) {
                     dataEsaiAktif.push({
@@ -923,24 +1016,26 @@
             }
         }
 
-        async function simpanKoreksiEsai() {
+        async function simpanKoreksiEsai(e) {
             if (dataEsaiAktif.length === 0) { 
                 alert("Tidak ada record jawaban esai yang ditemukan untuk disimpan.");
                 tutupModalEsai(); 
                 return; 
             }
             
-            const btn = event.currentTarget;
-            const originalText = btn.innerHTML;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>Menyimpan...`;
-            btn.disabled = true;
+            const btn = e ? e.currentTarget : null;
+            const originalText = btn ? btn.innerHTML : "";
+            if (btn) {
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>Menyimpan...`;
+                btn.disabled = true;
+            }
 
             let errorCount = 0;
             let updatedRowsTotal = 0;
 
             for (const item of dataEsaiAktif) {
                 const inputEl = document.getElementById(item.element_id);
-                const inputVal = inputEl ? (parseInt(inputEl.value) || 0) : 0;
+                const inputVal = inputEl ? (parseInt(inputEl.value, 10) || 0) : 0;
                 const { data, error } = await db.from('jawaban_siswa')
                     .update({ skor_esai: inputVal, updated_at: new Date().toISOString() })
                     .in('id', item.all_ids)
@@ -954,8 +1049,10 @@
                 }
             }
 
-            btn.innerHTML = originalText;
-            btn.disabled = false;
+            if (btn) {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
 
             if (errorCount > 0) {
                 alert(`Terjadi kesalahan saat menyimpan ${errorCount} nilai.`);
@@ -974,8 +1071,11 @@
 
         function unduhRekapNilaiCSV() {
             const filterKls = document.getElementById('filter-kelas').value;
+            const filterHadir = document.getElementById('filter-kehadiran').value;
             let dataExport = dataRekapGlobal;
-            if (filterKls !== "Semua") dataExport = dataRekapGlobal.filter(d => d.kelas === filterKls);
+            if (filterKls !== "Semua") dataExport = dataExport.filter(d => d.kelas === filterKls);
+            if (filterHadir === "Hadir") dataExport = dataExport.filter(d => !d.is_tidak_hadir);
+            if (filterHadir === "Tidak Hadir") dataExport = dataExport.filter(d => d.is_tidak_hadir);
 
             if (dataExport.length === 0) {
                 alert("Tidak ada data nilai untuk diekspor."); return;
