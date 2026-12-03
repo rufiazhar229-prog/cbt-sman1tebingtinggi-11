@@ -20,6 +20,10 @@
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <style> 
+        :root {
+            --skala-teks-ujian: 1;
+        }
+
         html, body {
             font-family: 'Inter', 'Noto Naskh Arabic', sans-serif;
             user-select: none;
@@ -27,11 +31,29 @@
             overflow-x: hidden;
         }
 
+        /* Skala Dinamis Pertanyaan & Opsi (Memperkecil / Memperbesar) */
+        #konten-pertanyaan {
+            font-size: calc(1rem * var(--skala-teks-ujian));
+            line-height: 1.75;
+        }
+        #konten-opsi .teks-opsi-item {
+            font-size: calc(0.925rem * var(--skala-teks-ujian));
+            line-height: 1.65;
+        }
+        @media (min-width: 768px) {
+            #konten-pertanyaan {
+                font-size: calc(1.125rem * var(--skala-teks-ujian));
+            }
+            #konten-opsi .teks-opsi-item {
+                font-size: calc(1rem * var(--skala-teks-ujian));
+            }
+        }
+
         /* Tampilan Teks Arab Berharakat agar Jelas & Rapi di HP maupun Laptop */
         .teks-arab {
             font-family: 'Noto Naskh Arabic', 'Inter', serif;
-            font-size: 1.4rem;
-            line-height: 2.25;
+            font-size: calc(1.4rem * var(--skala-teks-ujian)) !important;
+            line-height: 2.25 !important;
         }
 
         /* 1. PENYESUAIAN GAMBAR DI HP & PC (Otomatis muat dalam kartu) */
@@ -88,8 +110,8 @@
         /* 3. PENYESUAIAN KHUSUS LAYAR HP (< 640px) */
         @media (max-width: 640px) {
             .teks-arab {
-                font-size: 1.3rem;
-                line-height: 2.2;
+                font-size: calc(1.3rem * var(--skala-teks-ujian)) !important;
+                line-height: 2.2 !important;
             }
             main th,
             main td,
@@ -98,7 +120,7 @@
             #konten-opsi th,
             #konten-opsi td {
                 padding: 6px 8px !important;
-                font-size: 12px !important;
+                font-size: calc(12px * var(--skala-teks-ujian)) !important;
                 white-space: nowrap;
             }
             mjx-container {
@@ -172,11 +194,32 @@
             <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 md:p-8 shadow-sm flex-1 flex flex-col justify-between">
                 
                 <div>
-                    <!-- Header Soal (Nomor & Ragu-ragu) -->
-                    <div class="flex justify-between items-center border-b border-gray-200 pb-4 mb-5">
+                    <!-- Header Soal (Nomor, Kontrol Ukuran Huruf & Ragu-ragu) -->
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-gray-200 pb-4 mb-5">
                         <span id="lbl-nomor-soal" class="bg-blue-600 text-white text-xs font-black px-3 py-1.5 rounded-lg uppercase tracking-wider">Soal No. 1</span>
-                        <div class="flex items-center space-x-2 sm:space-x-3">
+                        
+                        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                             <span id="status-simpan" class="text-[11px] text-emerald-600 font-bold hidden"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Tersimpan</span>
+                            
+                            <!-- KONTROL MEMPERKECIL / MEMPERBESAR UKURAN HURUF SOAL -->
+                            <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-2xs" title="Ubah Ukuran Tulisan Soal">
+                                <button type="button" onclick="ubahSkalaTeks(-0.1)" id="btn-perkecil-teks"
+                                    class="px-2.5 py-1 text-xs font-extrabold text-slate-700 hover:bg-white hover:text-blue-600 rounded-lg transition cursor-pointer"
+                                    title="Perkecil Tulisan">
+                                    A-
+                                </button>
+                                <button type="button" onclick="resetSkalaTeks()" id="btn-reset-teks"
+                                    class="px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-white rounded-lg transition cursor-pointer border-x border-slate-200"
+                                    title="Ukuran Normal (100%)">
+                                    100%
+                                </button>
+                                <button type="button" onclick="ubahSkalaTeks(0.1)" id="btn-perbesar-teks"
+                                    class="px-2.5 py-1 text-xs font-extrabold text-slate-700 hover:bg-white hover:text-blue-600 rounded-lg transition cursor-pointer"
+                                    title="Perbesar Tulisan">
+                                    A+
+                                </button>
+                            </div>
+
                             <label class="flex items-center space-x-2 cursor-pointer bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-xl border border-amber-300 transition-colors">
                                 <input type="checkbox" id="chk-ragu" onchange="tandaiRagu()" class="w-4 h-4 text-amber-500 rounded focus:ring-amber-400">
                                 <span class="text-xs font-bold text-amber-800">Ragu-ragu</span>
@@ -185,7 +228,7 @@
                     </div>
 
                     <!-- Teks Pertanyaan -->
-                    <div id="konten-pertanyaan" dir="auto" class="text-sm sm:text-base md:text-lg text-gray-900 leading-relaxed mb-6 min-h-[100px]">
+                    <div id="konten-pertanyaan" dir="auto" class="text-gray-900 mb-6 min-h-[100px]">
                         Memuat pertanyaan...
                     </div>
 
@@ -252,6 +295,57 @@
         let initWidth = 0;
         let initHeight = 0;
         let sedangMengetikEsai = false;
+
+        // ================= KONTROL UKURAN TULISAN (ZOOM TEKS A- / A+) =================
+        let skalaTeksUjian = parseFloat(localStorage.getItem('skalaTeksCBT') || '1');
+        if (isNaN(skalaTeksUjian) || skalaTeksUjian < 0.8 || skalaTeksUjian > 1.7) {
+            skalaTeksUjian = 1;
+        }
+
+        function terapkanSkalaTeks() {
+            document.documentElement.style.setProperty('--skala-teks-ujian', skalaTeksUjian.toFixed(2));
+            const lblReset = document.getElementById('btn-reset-teks');
+            if (lblReset) {
+                lblReset.innerText = `${Math.round(skalaTeksUjian * 100)}%`;
+            }
+        }
+
+        function ubahSkalaTeks(delta) {
+            skalaTeksUjian = Math.min(1.7, Math.max(0.8, Math.round((skalaTeksUjian + delta) * 10) / 10));
+            localStorage.setItem('skalaTeksCBT', String(skalaTeksUjian));
+            terapkanSkalaTeks();
+        }
+
+        function resetSkalaTeks() {
+            skalaTeksUjian = 1;
+            localStorage.setItem('skalaTeksCBT', '1');
+            terapkanSkalaTeks();
+        }
+
+        terapkanSkalaTeks();
+
+        // ================= SINKRONISASI WAKTU SERVER (KEBAL BEDA JAM HP WIB/WITA) =================
+        async function ambilWaktuServerMs() {
+            try {
+                const urlBase = (typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL) ? `${SUPABASE_URL}/rest/v1/` : null;
+                const apiKey = (typeof SUPABASE_ANON_KEY !== 'undefined' && SUPABASE_ANON_KEY) ? SUPABASE_ANON_KEY : null;
+                if (urlBase && apiKey) {
+                    const res = await fetch(urlBase, {
+                        method: 'HEAD',
+                        headers: { apikey: apiKey },
+                        cache: 'no-store'
+                    });
+                    const dateHeader = res.headers.get('date');
+                    if (dateHeader) {
+                        const ms = new Date(dateHeader).getTime();
+                        if (!isNaN(ms)) return ms;
+                    }
+                }
+            } catch (e) {
+                console.warn('Fallback waktu lokal:', e);
+            }
+            return Date.now();
+        }
 
         // Helper deteksi karakter Arab (Unicode Arabic Block)
         function mengandungArab(teks) {
@@ -408,9 +502,26 @@
             tampilkanSoal(0);
 
             let durasiMenit = dataSiswa.durasi_menit || 90;
-            const { data: sesiInfo } = await db.from('sesi_ujian').select('durasi_menit').eq('id', dataSiswa.id_sesi).single();
+            let batasWaktuDb = dataSiswa.batas_waktu || null;
+
+            const { data: sesiInfo } = await db.from('sesi_ujian').select('durasi_menit').eq('id', dataSiswa.id_sesi).maybeSingle();
             if (sesiInfo && sesiInfo.durasi_menit) durasiMenit = sesiInfo.durasi_menit;
-            mulaiTimerUjian(durasiMenit, dataSiswa.batas_waktu);
+
+            if (dataSiswa.peserta_id) {
+                const { data: pesertaInfo } = await db
+                    .from('peserta_ujian')
+                    .select('batas_waktu, waktu_mulai')
+                    .eq('id', dataSiswa.peserta_id)
+                    .maybeSingle();
+
+                if (pesertaInfo?.batas_waktu) {
+                    batasWaktuDb = pesertaInfo.batas_waktu;
+                } else if (pesertaInfo?.waktu_mulai) {
+                    batasWaktuDb = new Date(new Date(pesertaInfo.waktu_mulai).getTime() + durasiMenit * 60000).toISOString();
+                }
+            }
+
+            await mulaiTimerUjian(durasiMenit, batasWaktuDb);
         }
 
         async function muatJawabanDariDatabase() {
@@ -565,7 +676,7 @@
                                     <input type="radio" name="opsi_pilihan" value="${huruf}" ${isChecked} class="mr-2.5 text-blue-600 focus:ring-blue-500">
                                     <span class="font-bold text-sm">${huruf}.</span>
                                 </div>
-                                <div dir="auto" class="text-sm flex-1 min-w-0 ${isArabOpsi ? 'teks-arab' : ''}">
+                                <div dir="auto" class="teks-opsi-item flex-1 min-w-0 ${isArabOpsi ? 'teks-arab' : ''}">
                                     <div>${teksOpsi}</div>
                                     ${gambarOpsi}
                                 </div>
@@ -634,11 +745,27 @@
             }
         }
 
-        function mulaiTimerUjian(durasiMenit, batasWaktu) {
-            let totalDetik = batasWaktu
-                ? Math.max(0, Math.floor((new Date(batasWaktu).getTime() - Date.now()) / 1000))
-                : durasiMenit * 60;
+        async function mulaiTimerUjian(durasiMenit, batasWaktu) {
+            const waktuServerMs = await ambilWaktuServerMs();
+            const selisihJamPerangkat = waktuServerMs - Date.now();
+            const durasiMaksDetik = Math.max(60, (parseInt(durasiMenit, 10) || 90) * 60);
+
+            let totalDetik = durasiMaksDetik;
+            if (batasWaktu) {
+                const sisaDariServer = Math.floor((new Date(batasWaktu).getTime() - (Date.now() + selisihJamPerangkat)) / 1000);
+                totalDetik = Math.min(durasiMaksDetik, Math.max(0, sisaDariServer));
+            }
+
             const timerEl = document.getElementById('timer-ujian');
+            const tampilkanDetik = (sisa) => {
+                const j = Math.floor(sisa / 3600);
+                const m = Math.floor((sisa % 3600) / 60);
+                const d = sisa % 60;
+                timerEl.innerText = `${String(j).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(d).padStart(2,'0')}`;
+            };
+
+            tampilkanDetik(totalDetik);
+
             const interval = setInterval(() => {
                 if (totalDetik <= 0) {
                     clearInterval(interval);
@@ -646,10 +773,7 @@
                     return;
                 }
                 totalDetik--;
-                let j = Math.floor(totalDetik / 3600);
-                let m = Math.floor((totalDetik % 3600) / 60);
-                let d = totalDetik % 60;
-                timerEl.innerText = `${String(j).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(d).padStart(2,'0')}`;
+                tampilkanDetik(totalDetik);
             }, 1000);
         }
 
