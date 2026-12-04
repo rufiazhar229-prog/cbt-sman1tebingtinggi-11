@@ -7,27 +7,84 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <!-- Pustaka SheetJS untuk Ekspor Excel (.xlsx) Bertabel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
     <!-- Pustaka MathJax untuk Render Rumus Matematika (LaTeX) -->
     <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <!-- Style dinamis ukuran kertas cetak (@page) -->
+    <style id="dynamic-page-style">
+        @page { size: 330mm 215mm; margin: 8mm; }
+    </style>
 
     <style> 
         body { font-family: 'Inter', sans-serif; } 
         .sidebar-transition { transition: all 0.3s ease-in-out; }
+
         @media print {
-            body { background: white !important; }
-            aside, header, .no-print { display: none !important; }
-            main { padding: 0 !important; }
-            .print-area { width: 100% !important; margin: 0 !important; box-shadow: none !important; border: none !important; }
+            html, body {
+                background: #ffffff !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #app-shell,
+            #main-content,
+            #scroll-wrapper,
+            .print-area,
+            .table-scroll-container {
+                display: block !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            aside, header, .no-print {
+                display: none !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 8.5pt !important;
+                page-break-inside: auto !important;
+            }
+            thead {
+                display: table-header-group !important;
+            }
+            tr {
+                page-break-inside: avoid !important;
+                page-break-after: auto !important;
+            }
+            th, td {
+                border: 1px solid #475569 !important;
+                padding: 4px 5px !important;
+                position: static !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+            }
+            th {
+                background-color: #e2e8f0 !important;
+                font-weight: 700 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
         }
     </style>
 </head>
 <body class="bg-gray-100 font-sans">
 
     <!-- Kontainer Utama -->
-    <div class="flex h-screen overflow-hidden">
+    <div id="app-shell" class="flex h-screen overflow-hidden">
 
         <!-- SIDEBAR (Navigasi Kiri) -->
-        <aside id="sidebar" class="w-64 bg-slate-800 text-white flex flex-col justify-between shrink-0 z-20 shadow-xl sidebar-transition overflow-hidden">
+        <aside id="sidebar" class="w-64 bg-slate-800 text-white flex flex-col justify-between shrink-0 z-20 shadow-xl sidebar-transition overflow-hidden no-print">
             <div>
                 <div class="h-16 flex items-center justify-center border-b border-slate-700 bg-slate-900 whitespace-nowrap">
                     <i class="fa-solid fa-graduation-cap text-2xl text-teal-400"></i>
@@ -87,103 +144,198 @@
         </aside>
 
         <!-- KONTEN UTAMA -->
-        <main class="flex-1 flex flex-col overflow-hidden bg-gray-50">
+        <main id="main-content" class="flex-1 flex flex-col overflow-hidden bg-gray-50">
             <header class="h-16 bg-white shadow-sm flex items-center justify-between px-6 z-10 shrink-0 no-print">
                 <div class="flex items-center space-x-4">
                     <button onclick="toggleSidebar()" class="w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors cursor-pointer"><i class="fa-solid fa-bars"></i></button>
                     <div class="h-6 w-px bg-gray-300"></div>
                     <h2 class="text-lg font-bold text-gray-800">Rekapitulasi & Leger Nilai</h2>
                 </div>
+
+                <!-- Pilihan Kertas Cetak PDF Global (A4 / F4 Landscape) -->
+                <div class="flex items-center gap-2">
+                    <label for="pilih-ukuran-kertas" class="text-xs font-bold text-gray-500 hidden sm:inline"><i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i>Kertas PDF:</label>
+                    <select id="pilih-ukuran-kertas" onchange="aturUkuranKertasCetak(this.value)" class="bg-gray-50 border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
+                        <option value="F4">F4 / Folio Landscape (330×215 mm)</option>
+                        <option value="A4">A4 Landscape (297×210 mm)</option>
+                    </select>
+                </div>
             </header>
 
-            <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 print-area">
+            <div id="scroll-wrapper" class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 print-area">
                 
-                <!-- Panel Filter -->
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-4 items-end no-print">
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Pilih Sesi Ujian</label>
-                        <select id="pilih-sesi-nilai" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none font-semibold text-gray-800 focus:border-blue-500" onchange="kalkulasiNilaiSesi()">
-                            <option value="">-- Memuat Sesi Ujian --</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Filter Kelas</label>
-                        <select id="filter-kelas" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none font-semibold text-gray-800" onchange="renderTabelNilai()">
-                            <option value="Semua">Semua Kelas</option>
-                        </select>
-                    </div>
-                    <div class="flex space-x-2">
-                        <button onclick="window.print()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center space-x-1 cursor-pointer" title="Cetak Leger">
-                            <i class="fa-solid fa-print"></i><span>Leger</span>
-                        </button>
-                        <button onclick="unduhRekapNilaiCSV()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center space-x-1 cursor-pointer" title="Unduh CSV">
-                            <i class="fa-solid fa-file-excel"></i><span>CSV</span>
-                        </button>
-                    </div>
+                <!-- NAVIGASI TAB MODE (Leger Lintas Mapel khusus Admin) -->
+                <div id="tab-navigasi-penilaian" class="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-3 no-print">
+                    <button type="button" id="tab-btn-sesi" onclick="gantiModePenilaian('sesi')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition-colors cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>Penilaian & Koreksi Per Sesi</span>
+                    </button>
+                    <button type="button" id="tab-btn-leger-kelas" onclick="gantiModePenilaian('leger_kelas')" class="hidden px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-gray-300 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-table-columns text-indigo-600"></i>
+                        <span>Leger Lintas Mapel (Wali Kelas · Admin)</span>
+                    </button>
                 </div>
 
-                <!-- Ringkasan Kehadiran Peserta -->
-                <div id="panel-ringkasan-hadir" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
-                    <div onclick="ubahFilterKehadiran('Semua')" class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition" title="Tampilkan semua siswa">
-                        <div>
-                            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Siswa Kelas</p>
-                            <p class="text-2xl font-black text-gray-800 mt-0.5" id="stat-total-siswa">0</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
-                    </div>
-                    <div onclick="ubahFilterKehadiran('Hadir')" class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 flex items-center justify-between cursor-pointer hover:bg-emerald-50/40 transition" title="Tampilkan hanya yang hadir">
-                        <div>
-                            <p class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Hadir / Mengikuti Ujian</p>
-                            <p class="text-2xl font-black text-emerald-700 mt-0.5" id="stat-hadir-siswa">0</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></div>
-                    </div>
-                    <div onclick="ubahFilterKehadiran('Tidak Hadir')" class="bg-white p-4 rounded-xl shadow-sm border border-rose-200 flex items-center justify-between cursor-pointer hover:bg-rose-50/40 transition" title="Tampilkan daftar siswa tidak hadir (susulan)">
-                        <div>
-                            <p class="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Tidak Hadir (Susulan)</p>
-                            <p class="text-2xl font-black text-rose-600 mt-0.5" id="stat-absen-siswa">0</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark"></i></div>
-                    </div>
-                </div>
-
-                <!-- Judul Cetak Leger -->
-                <div class="hidden print:block text-center mb-6">
-                    <h2 class="text-2xl font-bold uppercase">Leger Nilai Ujian</h2>
-                    <h3 class="text-lg font-semibold" id="print-judul-sesi">SMAN 1 Tebing Tinggi</h3>
-                    <p class="text-sm font-bold mt-1" id="print-kelas-sesi"></p>
-                </div>
-
-                <!-- Tabel Rekapitulasi Nilai -->
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex flex-wrap gap-3 justify-between items-center no-print">
-                        <h4 class="font-bold text-gray-800"><i class="fa-solid fa-list-ol text-blue-600 mr-2"></i>Daftar Nilai Peserta</h4>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <select id="filter-kehadiran" onchange="renderTabelNilai()" class="bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
-                                <option value="Semua">Semua Status (Hadir & Tidak Hadir)</option>
-                                <option value="Hadir">Hanya yang Hadir</option>
-                                <option value="Tidak Hadir">Hanya Tidak Hadir (Susulan)</option>
+                <!-- ===================================================================== -->
+                <!-- MODE 1: PENILAIAN & KOREKSI PER SESI (ADMIN & GURU)                   -->
+                <!-- ===================================================================== -->
+                <div id="panel-mode-sesi" class="space-y-6">
+                    <!-- Panel Filter -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-4 items-end no-print">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Pilih Sesi Ujian</label>
+                            <select id="pilih-sesi-nilai" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none font-semibold text-gray-800 focus:border-blue-500" onchange="kalkulasiNilaiSesi()">
+                                <option value="">-- Memuat Sesi Ujian --</option>
                             </select>
-                            <button onclick="kalkulasiNilaiSesi()" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right mr-1"></i>Kalkulasi Ulang</button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Filter Kelas</label>
+                            <select id="filter-kelas" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none font-semibold text-gray-800" onchange="renderTabelNilai()">
+                                <option value="Semua">Semua Kelas</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="cetakPDFSesi()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center space-x-1 cursor-pointer" title="Cetak PDF Leger Sesi">
+                                <i class="fa-solid fa-file-pdf"></i><span>PDF</span>
+                            </button>
+                            <button onclick="unduhRekapNilaiExcel()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center space-x-1 cursor-pointer" title="Unduh Excel (.xlsx)">
+                                <i class="fa-solid fa-file-excel"></i><span>Excel</span>
+                            </button>
                         </div>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-100 print:bg-white">
-                                    <th class="px-4 py-3 font-semibold text-center w-10">No</th>
-                                    <th class="px-4 py-3 font-semibold">Nama Siswa</th>
-                                    <th class="px-4 py-3 font-semibold text-center">Kelas</th>
-                                    <th class="px-4 py-3 font-semibold text-center">Skor PG</th>
-                                    <th class="px-4 py-3 font-semibold text-center">Skor Esai</th>
-                                    <th class="px-4 py-3 font-semibold text-center text-blue-600">Nilai Akhir</th>
-                                    <th class="px-4 py-3 font-semibold text-center no-print">Aksi Guru</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabel-nilai-body" class="text-sm divide-y divide-gray-100 text-gray-800">
-                                <tr><td colspan="7" class="py-10 text-center text-gray-400 italic">Pilih sesi ujian untuk memuat nilai.</td></tr>
-                            </tbody>
-                        </table>
+
+                    <!-- Ringkasan Kehadiran Peserta -->
+                    <div id="panel-ringkasan-hadir" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
+                        <div onclick="ubahFilterKehadiran('Semua')" class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition" title="Tampilkan semua siswa">
+                            <div>
+                                <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Siswa Kelas</p>
+                                <p class="text-2xl font-black text-gray-800 mt-0.5" id="stat-total-siswa">0</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+                        </div>
+                        <div onclick="ubahFilterKehadiran('Hadir')" class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 flex items-center justify-between cursor-pointer hover:bg-emerald-50/40 transition" title="Tampilkan hanya yang hadir">
+                            <div>
+                                <p class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Hadir / Mengikuti Ujian</p>
+                                <p class="text-2xl font-black text-emerald-700 mt-0.5" id="stat-hadir-siswa">0</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></div>
+                        </div>
+                        <div onclick="ubahFilterKehadiran('Tidak Hadir')" class="bg-white p-4 rounded-xl shadow-sm border border-rose-200 flex items-center justify-between cursor-pointer hover:bg-rose-50/40 transition" title="Tampilkan daftar siswa tidak hadir (susulan)">
+                            <div>
+                                <p class="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Tidak Hadir (Susulan)</p>
+                                <p class="text-2xl font-black text-rose-600 mt-0.5" id="stat-absen-siswa">0</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- Judul Cetak Leger Sesi -->
+                    <div class="hidden print:block text-center mb-4">
+                        <h2 class="text-lg font-bold uppercase">Leger Nilai Ujian — SMAN 1 Tebing Tinggi</h2>
+                        <h3 class="text-sm font-semibold" id="print-judul-sesi">SMAN 1 Tebing Tinggi</h3>
+                        <p class="text-xs font-bold mt-0.5" id="print-kelas-sesi"></p>
+                    </div>
+
+                    <!-- Tabel Rekapitulasi Nilai -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex flex-wrap gap-3 justify-between items-center no-print">
+                            <h4 class="font-bold text-gray-800"><i class="fa-solid fa-list-ol text-blue-600 mr-2"></i>Daftar Nilai Peserta</h4>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="filter-kehadiran" onchange="renderTabelNilai()" class="bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-bold text-gray-700 outline-none cursor-pointer">
+                                    <option value="Semua">Semua Status (Hadir & Tidak Hadir)</option>
+                                    <option value="Hadir">Hanya yang Hadir</option>
+                                    <option value="Tidak Hadir">Hanya Tidak Hadir (Susulan)</option>
+                                </select>
+                                <button onclick="kalkulasiNilaiSesi()" class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right mr-1"></i>Kalkulasi Ulang</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto table-scroll-container">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-100 print:bg-white">
+                                        <th class="px-4 py-3 font-semibold text-center w-10">No</th>
+                                        <th class="px-4 py-3 font-semibold">Nama Siswa</th>
+                                        <th class="px-4 py-3 font-semibold text-center">Kelas</th>
+                                        <th class="px-4 py-3 font-semibold text-center">Skor PG</th>
+                                        <th class="px-4 py-3 font-semibold text-center">Skor Esai</th>
+                                        <th class="px-4 py-3 font-semibold text-center text-blue-600">Nilai Akhir</th>
+                                        <th class="px-4 py-3 font-semibold text-center no-print">Aksi Guru</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabel-nilai-body" class="text-sm divide-y divide-gray-100 text-gray-800">
+                                    <tr><td colspan="7" class="py-10 text-center text-gray-400 italic">Pilih sesi ujian untuk memuat nilai.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===================================================================== -->
+                <!-- MODE 2: LEGER LINTAS MAPEL PER KELAS (KHUSUS ADMIN / WALI KELAS)      -->
+                <!-- ===================================================================== -->
+                <div id="panel-mode-leger-kelas" class="hidden space-y-6">
+                    <!-- Panel Kontrol Leger Kelas -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-indigo-200 grid grid-cols-1 md:grid-cols-12 gap-4 items-end no-print">
+                        <div class="md:col-span-4">
+                            <label class="block text-xs font-bold text-indigo-700 uppercase mb-2">Pilih Kelas (Wali Kelas)</label>
+                            <select id="pilih-kelas-leger" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none font-bold text-gray-800 focus:border-indigo-500">
+                                <option value="">-- Memuat Daftar Kelas --</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Urutkan Data</label>
+                            <select id="urut-leger-kelas" onchange="renderTabelLegerKelas()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none font-semibold text-gray-800">
+                                <option value="nama">Abjad Nama Siswa (A–Z)</option>
+                                <option value="ranking">Peringkat / Jumlah Tertinggi</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-5 flex flex-wrap sm:flex-nowrap gap-2">
+                            <button type="button" onclick="muatLegerLintasMapel()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-calculator"></i><span>Tampilkan Leger</span>
+                            </button>
+                            <button type="button" onclick="cetakPDFLegerKelas()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center gap-1.5 cursor-pointer" title="Cetak PDF Leger Kelas (A4 / F4)">
+                                <i class="fa-solid fa-file-pdf"></i><span>PDF</span>
+                            </button>
+                            <button type="button" onclick="unduhLegerKelasExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center gap-1.5 cursor-pointer" title="Unduh Excel (.xlsx) Bertabel">
+                                <i class="fa-solid fa-file-excel"></i><span>Excel</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Judul Cetak Leger Lintas Mapel -->
+                    <div class="hidden print:block text-center mb-3">
+                        <h2 class="text-base font-bold uppercase">Leger Nilai Seluruh Mata Pelajaran — SMAN 1 Tebing Tinggi</h2>
+                        <p class="text-xs font-bold mt-0.5" id="print-judul-leger-kelas">Kelas: -</p>
+                    </div>
+
+                    <!-- Tabel Leger Lintas Mapel -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200 bg-indigo-50/60 flex flex-wrap gap-3 justify-between items-center no-print">
+                            <div>
+                                <h4 class="font-bold text-indigo-950" id="judul-tabel-leger-kelas">
+                                    <i class="fa-solid fa-table-list text-indigo-600 mr-2"></i>Leger Nilai Lintas Mata Pelajaran
+                                </h4>
+                                <p class="text-xs text-gray-500 mt-0.5" id="subjudul-tabel-leger-kelas">Pilih kelas lalu klik Tampilkan Leger untuk menggabungkan nilai seluruh mapel yang diujikan.</p>
+                            </div>
+                            <span id="badge-info-mapel-leger" class="hidden text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">0 Mapel</span>
+                        </div>
+                        <div class="overflow-x-auto table-scroll-container">
+                            <table id="tabel-leger-lintas" class="w-full text-left border-collapse">
+                                <thead id="thead-leger-kelas">
+                                    <tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 bg-gray-100">
+                                        <th class="px-3 py-3 font-semibold text-center w-10">No</th>
+                                        <th class="px-4 py-3 font-semibold">Nama Siswa</th>
+                                        <th class="px-3 py-3 font-semibold text-center">Mata Pelajaran...</th>
+                                        <th class="px-3 py-3 font-semibold text-center">Jumlah</th>
+                                        <th class="px-3 py-3 font-semibold text-center">Rata-rata</th>
+                                        <th class="px-3 py-3 font-semibold text-center">Rank</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-leger-kelas" class="text-xs sm:text-sm divide-y divide-gray-100 text-gray-800">
+                                    <tr><td colspan="6" class="py-10 text-center text-gray-400 italic">Silakan pilih kelas (misalnya X A) lalu klik <strong>Tampilkan Leger</strong>.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
@@ -307,6 +459,13 @@
         let dataEsaiAktif = [];
         let idSiswaAktif = null;
 
+        // Data Leger Lintas Mapel (Khusus Admin)
+        let legerLintasData = {
+            kelas: "",
+            daftarMapel: [],
+            daftarSiswa: []
+        };
+
         if (!sessionData) {
             window.location.href = "login.html";
         } else {
@@ -315,7 +474,79 @@
                 namaGuruTTD = currentUser.nama;
             }
             sesuaikanSidebarUntukGuru();
+            inisialisasiHakAksesLeger();
             muatOpsiSesi();
+        }
+
+        function isAdminUser() {
+            const r = String(currentUser?.role || '').toLowerCase().trim();
+            return r === 'admin';
+        }
+
+        function inisialisasiHakAksesLeger() {
+            const btnTabLeger = document.getElementById('tab-btn-leger-kelas');
+            const panelLeger = document.getElementById('panel-mode-leger-kelas');
+            if (isAdminUser()) {
+                if (btnTabLeger) btnTabLeger.classList.remove('hidden');
+                muatDaftarKelasLeger();
+            } else {
+                if (btnTabLeger) btnTabLeger.remove();
+                if (panelLeger) panelLeger.remove();
+            }
+        }
+
+        function gantiModePenilaian(mode) {
+            const btnSesi = document.getElementById('tab-btn-sesi');
+            const btnLeger = document.getElementById('tab-btn-leger-kelas');
+            const panelSesi = document.getElementById('panel-mode-sesi');
+            const panelLeger = document.getElementById('panel-mode-leger-kelas');
+
+            if (mode === 'leger_kelas') {
+                if (!isAdminUser()) {
+                    alert('Akses ditolak: Fitur Leger Lintas Mapel hanya tersedia untuk Admin.');
+                    return;
+                }
+                panelSesi.classList.add('hidden');
+                panelLeger.classList.remove('hidden');
+
+                btnLeger.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition-colors cursor-pointer flex items-center gap-2';
+                btnSesi.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-gray-300 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-2';
+            } else {
+                if (panelLeger) panelLeger.classList.add('hidden');
+                panelSesi.classList.remove('hidden');
+
+                btnSesi.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition-colors cursor-pointer flex items-center gap-2';
+                if (btnLeger) {
+                    btnLeger.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-gray-300 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-2';
+                }
+            }
+        }
+
+        function aturUkuranKertasCetak(ukuran) {
+            const styleEl = document.getElementById('dynamic-page-style');
+            if (!styleEl) return;
+            if (ukuran === 'A4') {
+                styleEl.innerHTML = '@page { size: A4 landscape; margin: 8mm; }';
+            } else {
+                styleEl.innerHTML = '@page { size: 330mm 215mm; margin: 8mm; }';
+            }
+        }
+
+        function cetakPDFSesi() {
+            const ukuran = document.getElementById('pilih-ukuran-kertas')?.value || 'F4';
+            aturUkuranKertasCetak(ukuran);
+            window.print();
+        }
+
+        function cetakPDFLegerKelas() {
+            if (!isAdminUser()) return;
+            if (!legerLintasData.daftarSiswa || legerLintasData.daftarSiswa.length === 0) {
+                alert('Tampilkan leger kelas terlebih dahulu sebelum mencetak PDF.');
+                return;
+            }
+            const ukuran = document.getElementById('pilih-ukuran-kertas')?.value || 'F4';
+            aturUkuranKertasCetak(ukuran);
+            window.print();
         }
 
         function sesuaikanSidebarUntukGuru() {
@@ -356,6 +587,417 @@
             return k === t || k.startsWith(t + " ") || k.startsWith(t + "-");
         }
 
+// =========================================================================
+        // FUNGSI LEGER LINTAS MAPEL PER KELAS (KHUSUS ADMIN - SINKRON DENGAN PER SESI)
+        // =========================================================================
+        async function muatDaftarKelasLeger() {
+            if (!isAdminUser()) return;
+            const selectKls = document.getElementById('pilih-kelas-leger');
+            if (!selectKls) return;
+
+            try {
+                const { data, error } = await db.from('siswa').select('kelas');
+                if (error) throw error;
+
+                const daftarKelas = [...new Set((data || []).map(s => String(s.kelas || '').trim()).filter(Boolean))].sort();
+                selectKls.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+                daftarKelas.forEach(kls => {
+                    selectKls.innerHTML += `<option value="${escapeHtml(kls)}">Kelas ${escapeHtml(kls)}</option>`;
+                });
+            } catch (err) {
+                console.error('Gagal memuat daftar kelas leger:', err);
+                selectKls.innerHTML = '<option value="">Gagal memuat kelas</option>';
+            }
+        }
+
+        async function ambilSemuaBarisTabel(namaTabel, kolomSelect, kolomFilter = null, nilaiFilter = null) {
+            let hasil = [];
+            const batchSize = 1000;
+            let from = 0;
+            while (true) {
+                let q = db.from(namaTabel).select(kolomSelect);
+                if (kolomFilter && Array.isArray(nilaiFilter)) {
+                    if (nilaiFilter.length === 0) return [];
+                    q = q.in(kolomFilter, nilaiFilter);
+                }
+                const { data, error } = await q.range(from, from + batchSize - 1);
+                if (error) {
+                    console.error(`Gagal memuat ${namaTabel}:`, error);
+                    break;
+                }
+                if (!data || data.length === 0) break;
+                hasil = hasil.concat(data);
+                if (data.length < batchSize) break;
+                from += batchSize;
+            }
+            return hasil;
+        }
+
+async function muatLegerLintasMapel() {
+            if (!isAdminUser()) {
+                alert('Akses ditolak: Hanya Admin yang dapat membuka leger lintas mapel.');
+                return;
+            }
+
+            const kelasDipilih = document.getElementById('pilih-kelas-leger').value;
+            if (!kelasDipilih) {
+                alert('Pilih kelas terlebih dahulu (misalnya Kelas XII A).');
+                return;
+            }
+
+            const tbody = document.getElementById('tbody-leger-kelas');
+            tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-indigo-600 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Menghitung seluruh mata pelajaran Kelas ${escapeHtml(kelasDipilih)}...</td></tr>`;
+
+            try {
+                const [resSiswa, resSesi, resPaket] = await Promise.all([
+                    db.from('siswa').select('id, nisn, nama_lengkap, kelas').eq('kelas', kelasDipilih),
+                    db.from('sesi_ujian').select('id, nama_sesi, target_kelas, kelas, id_paket'),
+                    db.from('paket_soal').select('id, mata_pelajaran, nama_paket')
+                ]);
+
+                const siswaKelas = (resSiswa.data || []).sort((a, b) =>
+                    String(a.nama_lengkap || '').localeCompare(String(b.nama_lengkap || ''))
+                );
+
+                if (siswaKelas.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-gray-500 italic">Tidak ada data siswa pada kelas ${escapeHtml(kelasDipilih)}.</td></tr>`;
+                    return;
+                }
+
+                const mapPaket = new Map();
+                (resPaket.data || []).forEach(p => mapPaket.set(String(p.id), p));
+
+                // Cocokkan target_kelas atau kolom kelas pada sesi_ujian
+                const sesiRelevan = (resSesi.data || []).filter(s =>
+                    cocokTargetKelas(kelasDipilih, s.target_kelas || s.kelas)
+                );
+
+                if (sesiRelevan.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-amber-600 font-semibold">Belum ada sesi ujian untuk Kelas ${escapeHtml(kelasDipilih)}.</td></tr>`;
+                    return;
+                }
+
+                const idSesiList = sesiRelevan.map(s => s.id);
+                const idPaketList = [...new Set(sesiRelevan.map(s => s.id_paket).filter(Boolean))];
+                const idSiswaKelasList = siswaKelas.map(s => s.id);
+
+                // 1. Ambil seluruh log_ujian dan bank_soal tanpa batas 1000 baris
+                const [logList, semuaSoal] = await Promise.all([
+                    ambilSemuaBarisTabel('log_ujian', 'id, id_sesi, id_siswa, nama_siswa, kelas, status, id_peserta', 'id_sesi', idSesiList),
+                    ambilSemuaBarisTabel('bank_soal', 'id, id_paket, tipe_soal, jenis_soal, kunci_jawaban, bobot_skor', 'id_paket', idPaketList)
+                ]);
+
+                const soalByPaket = new Map();
+                semuaSoal.forEach(soal => {
+                    const key = String(soal.id_paket);
+                    if (!soalByPaket.has(key)) soalByPaket.set(key, []);
+                    soalByPaket.get(key).push(soal);
+                });
+
+                // 2. Tarik jawaban_siswa khusus untuk siswa di kelas ini (jauh lebih cepat & ringan!)
+                // Karena di tabel jawaban_siswa kolom id_peserta menyimpan UUID id_siswa
+                const kandidatSemuaIdSiswa = [...new Set([
+                    ...idSiswaKelasList,
+                    ...logList.map(l => l.id_peserta).filter(Boolean)
+                ].map(String))];
+
+                const semuaJawabanKelas = await ambilSemuaBarisTabel(
+                    'jawaban_siswa',
+                    'id_peserta, id_soal, jawaban_dipilih, skor_esai, updated_at',
+                    'id_peserta',
+                    kandidatSemuaIdSiswa
+                );
+
+                // Urutkan berdasarkan updated_at agar jawaban terakhir selalu menang
+                semuaJawabanKelas.sort((a, b) => String(a.updated_at || '').localeCompare(String(b.updated_at || '')));
+
+                // Map cepat: kunci `${id_peserta}__${id_soal}` -> objek jawaban terakhir
+                const mapJawabanTerakhir = new Map();
+                semuaJawabanKelas.forEach(j => {
+                    const key = `${String(j.id_peserta)}__${String(j.id_soal)}`;
+                    mapJawabanTerakhir.set(key, j);
+                });
+
+                // 3. Kelompokkan sesi berdasarkan Mata Pelajaran
+                const mapelMap = new Map();
+                sesiRelevan.forEach(sesi => {
+                    const paket = mapPaket.get(String(sesi.id_paket));
+                    const namaMapelAsli = (paket?.mata_pelajaran || paket?.nama_paket || sesi.nama_sesi || 'Mapel').trim();
+                    const keyMapel = namaMapelAsli.toUpperCase();
+                    if (!mapelMap.has(keyMapel)) {
+                        mapelMap.set(keyMapel, {
+                            key: keyMapel,
+                            nama: namaMapelAsli,
+                            sesiIds: [],
+                            paketBySesi: new Map()
+                        });
+                    }
+                    const entry = mapelMap.get(keyMapel);
+                    entry.sesiIds.push(String(sesi.id));
+                    entry.paketBySesi.set(String(sesi.id), String(sesi.id_paket));
+                });
+
+                const daftarMapel = Array.from(mapelMap.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+                const statusValidNilai = ['selesai', 'diblokir', 'terkunci', 'terkirim', 'waktu_habis', 'dipaksa_selesai'];
+
+                // 4. Hitung nilai setiap siswa untuk setiap mata pelajaran
+                const hasilSiswa = siswaKelas.map(ms => {
+                    const idSiswaStr = String(ms.id);
+                    const namaNorm = String(ms.nama_lengkap || '').trim().toUpperCase();
+
+                    const nilaiPerMapel = {};
+                    let jumlahNilai = 0;
+                    let mapelTerisi = 0;
+
+                    daftarMapel.forEach(mp => {
+                        let nilaiTerbaikMapel = null;
+
+                        mp.sesiIds.forEach(idSesiStr => {
+                            const idPaketStr = mp.paketBySesi.get(idSesiStr);
+                            const soalPaket = soalByPaket.get(idPaketStr) || [];
+
+                            const logMatch = logList.find(l =>
+                                String(l.id_sesi) === idSesiStr &&
+                                (String(l.id_siswa) === idSiswaStr ||
+                                 (namaNorm && String(l.nama_siswa || '').trim().toUpperCase() === namaNorm))
+                            );
+
+                            const stLog = String(logMatch?.status || '').toLowerCase();
+                            const sudahSelesai = statusValidNilai.includes(stLog);
+
+                            // Tetap cek jika ada jawaban tersimpan walau status log belum berubah
+                            const kandidatIds = [...new Set([
+                                idSiswaStr,
+                                logMatch?.id_siswa,
+                                logMatch?.id_peserta
+                            ].filter(Boolean).map(String))];
+
+                            let skorPG = 0;
+                            let skorEsai = 0;
+                            let adaJawaban = false;
+
+                            soalPaket.forEach(soal => {
+                                let jwb = null;
+                                for (const kid of kandidatIds) {
+                                    const found = mapJawabanTerakhir.get(`${kid}__${String(soal.id)}`);
+                                    if (found) jwb = found;
+                                }
+                                if (!jwb) return;
+                                adaJawaban = true;
+
+                                const jenis = (soal.tipe_soal || soal.jenis_soal || '').toLowerCase();
+                                const isEsai = jenis.includes('esai') || jenis.includes('essay') || jenis.includes('uraian') || jenis === '2';
+
+                                if (isEsai) {
+                                    skorEsai += Number(jwb.skor_esai || 0);
+                                } else {
+                                    const kunciDB = String(soal.kunci_jawaban ?? '').trim().toUpperCase();
+                                    const jawabSiswa = String(jwb.jawaban_dipilih ?? '').trim().toUpperCase();
+                                    const bobot = Number(soal.bobot_skor ?? 1);
+
+                                    if (kunciDB !== '' && kunciDB === jawabSiswa) {
+                                        skorPG += bobot;
+                                    }
+                                }
+                            });
+
+                            if (sudahSelesai || adaJawaban) {
+                                const totalBulat = Math.round(skorPG + skorEsai);
+                                if (nilaiTerbaikMapel === null || totalBulat > nilaiTerbaikMapel) {
+                                    nilaiTerbaikMapel = totalBulat;
+                                }
+                            }
+                        });
+
+                        nilaiPerMapel[mp.key] = nilaiTerbaikMapel;
+                        if (nilaiTerbaikMapel !== null) {
+                            jumlahNilai += nilaiTerbaikMapel;
+                            mapelTerisi++;
+                        }
+                    });
+
+                    const rataRata = daftarMapel.length > 0
+                        ? Number((jumlahNilai / daftarMapel.length).toFixed(2))
+                        : 0;
+
+                    return {
+                        id_siswa: ms.id,
+                        nisn: ms.nisn || '-',
+                        nama_siswa: ms.nama_lengkap || '-',
+                        kelas: ms.kelas || kelasDipilih,
+                        nilaiPerMapel,
+                        jumlahNilai,
+                        mapelTerisi,
+                        rataRata,
+                        ranking: 0
+                    };
+                });
+
+                const sortedRank = [...hasilSiswa].sort((a, b) => b.jumlahNilai - a.jumlahNilai || a.nama_siswa.localeCompare(b.nama_siswa));
+                sortedRank.forEach((item, idx) => {
+                    item.ranking = idx + 1;
+                });
+
+                legerLintasData = {
+                    kelas: kelasDipilih,
+                    daftarMapel,
+                    daftarSiswa: hasilSiswa
+                };
+
+                document.getElementById('judul-tabel-leger-kelas').innerHTML =
+                    `<i class="fa-solid fa-table-list text-indigo-600 mr-2"></i>Leger Nilai Kelas ${escapeHtml(kelasDipilih)}`;
+                document.getElementById('subjudul-tabel-leger-kelas').innerText =
+                    `Total ${hasilSiswa.length} siswa · ${daftarMapel.length} mata pelajaran diujikan`;
+                document.getElementById('print-judul-leger-kelas').innerText =
+                    `Kelas: ${kelasDipilih} · Tahun Pelajaran 2026/2027 (${daftarMapel.length} Mata Pelajaran)`;
+
+                const badgeMapel = document.getElementById('badge-info-mapel-leger');
+                badgeMapel.innerText = `${daftarMapel.length} Mapel`;
+                badgeMapel.classList.remove('hidden');
+
+                renderTabelLegerKelas();
+
+            } catch (err) {
+                console.error('Gagal menyusun leger lintas mapel:', err);
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Error: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        function renderTabelLegerKelas() {
+            const thead = document.getElementById('thead-leger-kelas');
+            const tbody = document.getElementById('tbody-leger-kelas');
+            const { daftarMapel, daftarSiswa } = legerLintasData;
+
+            if (!daftarSiswa || daftarSiswa.length === 0) return;
+
+            const modeUrut = document.getElementById('urut-leger-kelas')?.value || 'nama';
+            const dataTampil = [...daftarSiswa].sort((a, b) => {
+                if (modeUrut === 'ranking') {
+                    return a.ranking - b.ranking;
+                }
+                return a.nama_siswa.localeCompare(b.nama_siswa);
+            });
+
+            // Render Header Kolom Dinamis (No, Nama Siswa, Seluruh Mapel, Jumlah, Rata-rata, Rank)
+            const thMapelHtml = daftarMapel.map(mp => `
+                <th class="px-2.5 py-3 font-bold text-center min-w-[76px] max-w-[115px] leading-tight border-l border-gray-200" title="${escapeHtml(mp.nama)}">
+                    ${escapeHtml(mp.nama)}
+                </th>
+            `).join('');
+
+            thead.innerHTML = `
+                <tr class="text-[11px] text-gray-700 uppercase tracking-wider border-b border-gray-300 bg-gray-100">
+                    <th class="px-2.5 py-3 font-bold text-center w-10 sticky left-0 z-10 bg-gray-100">No</th>
+                    <th class="px-3 py-3 font-bold min-w-[190px] sticky left-10 z-10 bg-gray-100 border-r border-gray-300">Nama Siswa</th>
+                    ${thMapelHtml}
+                    <th class="px-3 py-3 font-extrabold text-center text-indigo-800 bg-indigo-50 border-l border-gray-300">Jumlah</th>
+                    <th class="px-3 py-3 font-extrabold text-center text-blue-800 bg-blue-50 border-l border-gray-200">Rata-rata</th>
+                    <th class="px-2.5 py-3 font-extrabold text-center text-emerald-800 bg-emerald-50 border-l border-gray-200">Rank</th>
+                </tr>
+            `;
+
+            tbody.innerHTML = dataTampil.map((siswa, idx) => {
+                const tdMapelHtml = daftarMapel.map(mp => {
+                    const val = siswa.nilaiPerMapel[mp.key];
+                    if (val === null || val === undefined) {
+                        return `<td class="px-2 py-2.5 text-center text-rose-400 font-semibold border-l border-gray-100">-</td>`;
+                    }
+                    const warnaNilai = val < 75 ? 'text-amber-700 font-bold' : 'text-gray-800 font-semibold';
+                    return `<td class="px-2 py-2.5 text-center ${warnaNilai} border-l border-gray-100">${val}</td>`;
+                }).join('');
+
+                return `
+                    <tr class="hover:bg-indigo-50/40 transition-colors border-b border-gray-100">
+                        <td class="px-2.5 py-2.5 text-center text-gray-500 font-bold sticky left-0 bg-white">${idx + 1}</td>
+                        <td class="px-3 py-2.5 font-bold text-gray-900 whitespace-nowrap sticky left-10 bg-white border-r border-gray-200">${escapeHtml(siswa.nama_siswa)}</td>
+                        ${tdMapelHtml}
+                        <td class="px-3 py-2.5 text-center font-black text-indigo-800 bg-indigo-50/50 border-l border-gray-200">${siswa.jumlahNilai}</td>
+                        <td class="px-3 py-2.5 text-center font-bold text-blue-800 bg-blue-50/50 border-l border-gray-200">${siswa.rataRata.toFixed(2)}</td>
+                        <td class="px-2.5 py-2.5 text-center font-black text-emerald-700 bg-emerald-50/50 border-l border-gray-200">${siswa.ranking}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function unduhLegerKelasExcel() {
+            if (!isAdminUser()) return;
+            const { kelas, daftarMapel, daftarSiswa } = legerLintasData;
+            if (!daftarSiswa || daftarSiswa.length === 0) {
+                alert('Tampilkan leger kelas terlebih dahulu sebelum mengunduh Excel.');
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                alert('Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+                return;
+            }
+
+            const modeUrut = document.getElementById('urut-leger-kelas')?.value || 'nama';
+            const dataExport = [...daftarSiswa].sort((a, b) =>
+                modeUrut === 'ranking' ? a.ranking - b.ranking : a.nama_siswa.localeCompare(b.nama_siswa)
+            );
+
+            const tglUnduh = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            const wsData = [
+                [`LEGER NILAI SELURUH MATA PELAJARAN - SMAN 1 TEBING TINGGI`],
+                [`Kelas: ${kelas} | Jumlah Mapel: ${daftarMapel.length} | Tanggal Cetak: ${tglUnduh}`],
+                [],
+                ['No', 'NISN', 'Nama Siswa', ...daftarMapel.map(m => m.nama), 'Jumlah Nilai', 'Rata-rata', 'Peringkat']
+            ];
+
+            const startColMapelIdx = 3; // Kolom D (index 3)
+            const endColMapelIdx = startColMapelIdx + daftarMapel.length - 1;
+
+            dataExport.forEach((siswa, idx) => {
+                const rowExcel = idx + 5; // Baris data mulai baris 5 (1-indexed)
+                const colAwalHuruf = XLSX.utils.encode_col(startColMapelIdx);
+                const colAkhirHuruf = XLSX.utils.encode_col(Math.max(startColMapelIdx, endColMapelIdx));
+
+                const nilaiArr = daftarMapel.map(mp => {
+                    const v = siswa.nilaiPerMapel[mp.key];
+                    return (v === null || v === undefined) ? 0 : Number(v);
+                });
+
+                wsData.push([
+                    idx + 1,
+                    siswa.nisn,
+                    siswa.nama_siswa,
+                    ...nilaiArr,
+                    { f: `SUM(${colAwalHuruf}${rowExcel}:${colAkhirHuruf}${rowExcel})` },
+                    { f: `ROUND(AVERAGE(${colAwalHuruf}${rowExcel}:${colAkhirHuruf}${rowExcel}), 2)` },
+                    siswa.ranking
+                ]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            const totalCols = 3 + daftarMapel.length + 3;
+
+            // Merge Judul Kop Atas
+            ws['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }
+            ];
+
+            // Auto-width setiap kolom agar rapi dalam tabel Excel
+            const colWidths = [
+                { wch: 5 },  // No
+                { wch: 14 }, // NISN
+                { wch: 32 }, // Nama Siswa
+                ...daftarMapel.map(m => ({ wch: Math.max(10, Math.min(18, m.nama.length + 2)) })),
+                { wch: 14 }, // Jumlah
+                { wch: 12 }, // Rata-rata
+                { wch: 11 }  // Peringkat
+            ];
+            ws['!cols'] = colWidths;
+
+            const wb = XLSX.utils.book_new();
+            const namaSheet = `Leger_${kelas}`.replace(/[\\/?*[\]]/g, '_').slice(0, 31);
+            XLSX.utils.book_append_sheet(wb, ws, namaSheet);
+            XLSX.writeFile(wb, `Leger_Lintas_Mapel_${kelas.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        }
+
+        // =========================================================================
+        // FUNGSI PENILAIAN PER SESI (YANG SUDAH ADA + EKSPOR EXCEL .XLSX)
+        // =========================================================================
         async function muatOpsiSesi() {
             const selectSesi = document.getElementById('pilih-sesi-nilai');
             selectSesi.innerHTML = '<option value="">-- Memuat Sesi Ujian --</option>';
@@ -552,7 +1194,6 @@
                     });
                 });
 
-                // Tambahkan siswa pada kelas target yang belum masuk/selesai ujian sebagai Tidak Hadir
                 masterSiswaTarget.forEach(ms => {
                     if (idSiswaSudahTercatat.has(String(ms.id))) return;
 
@@ -1069,7 +1710,7 @@
             document.getElementById('modal-esai').classList.add('hidden');
         }
 
-        function unduhRekapNilaiCSV() {
+        function unduhRekapNilaiExcel() {
             const filterKls = document.getElementById('filter-kelas').value;
             const filterHadir = document.getElementById('filter-kehadiran').value;
             let dataExport = dataRekapGlobal;
@@ -1078,18 +1719,55 @@
             if (filterHadir === "Tidak Hadir") dataExport = dataExport.filter(d => d.is_tidak_hadir);
 
             if (dataExport.length === 0) {
-                alert("Tidak ada data nilai untuk diekspor."); return;
+                alert("Tidak ada data nilai untuk diekspor.");
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                alert("Pustaka Excel belum termuat. Muat ulang halaman lalu coba lagi.");
+                return;
             }
 
-            let csvContent = "data:text/csv;charset=utf-8,No,Nama Siswa,Kelas,Status,Skor PG,Skor Esai,Nilai Akhir\r\n";
+            const tglUnduh = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            const wsData = [
+                ['REKAPITULASI NILAI UJIAN CBT - SMAN 1 TEBING TINGGI'],
+                [`Sesi: ${currentNamaSesi || '-'} | Kelas: ${filterKls} | Tanggal: ${tglUnduh}`],
+                [],
+                ['No', 'NISN', 'Nama Siswa', 'Kelas', 'Status Kehadiran', 'Skor PG', 'Skor Esai', 'Nilai Akhir']
+            ];
+
             dataExport.forEach((row, index) => {
-                csvContent += `${index + 1},"${row.nama_siswa}","${row.kelas}","${row.status_ujian}",${row.skor_pg},${row.skor_esai},${row.nilai_akhir}\r\n`;
+                const rowExcel = index + 5;
+                wsData.push([
+                    index + 1,
+                    row.nisn || '-',
+                    row.nama_siswa,
+                    row.kelas,
+                    row.status_ujian,
+                    Number(row.skor_pg || 0),
+                    Number(row.skor_esai || 0),
+                    { f: `F${rowExcel}+G${rowExcel}` }
+                ]);
             });
 
-            const link = document.createElement("a");
-            link.setAttribute("href", encodeURI(csvContent));
-            link.setAttribute("download", `Leger_Nilai_${filterKls}_${new Date().toISOString().slice(0,10)}.csv`);
-            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            ws['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }
+            ];
+            ws['!cols'] = [
+                { wch: 5 },
+                { wch: 14 },
+                { wch: 32 },
+                { wch: 12 },
+                { wch: 22 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 14 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_Sesi');
+            XLSX.writeFile(wb, `Leger_Sesi_${filterKls.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
         }
 
         function logoutAdmin() {
